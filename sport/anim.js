@@ -1,0 +1,266 @@
+/* Exercise animations: a small neon figure that moves between the start and end position.
+   Side view, facing right. Each motion = two poses (A, B); the figure eases A → B → A.
+   A pose: hip [x,y], t = torso angle, hand/hand2 + foot/foot2 targets (solved with 2-bone IK),
+   eb/kb = elbow/knee bend side (+1 / -1). Angles: 0 = down, 90 = right, 180 = up, -90 = left.
+   viewBox 120 × 80, floor at y = 74. */
+'use strict';
+
+const ANIM = (() => {
+  const L = { torso: 24, neck: 8, ua: 13, fa: 12, th: 17, sh: 16, head: 5 };
+  const FLOOR = 74;
+  const dir = (a) => [Math.sin(a * Math.PI / 180), Math.cos(a * Math.PI / 180)];
+  const add = (p, a, len) => { const d = dir(a); return [p[0] + d[0] * len, p[1] + d[1] * len]; };
+  const lerp = (a, b, k) => a + (b - a) * k;
+  const lerpP = (a, b, k) => [lerp(a[0], b[0], k), lerp(a[1], b[1], k)];
+
+  // 2-bone IK: joint between root and target, bent to one side
+  function ik(root, target, l1, l2, bend) {
+    const dx = target[0] - root[0], dy = target[1] - root[1];
+    const d = Math.min(Math.max(Math.hypot(dx, dy), Math.abs(l1 - l2) + 0.01), l1 + l2 - 0.01);
+    const base = Math.atan2(dy, dx);
+    const off = Math.acos((l1 * l1 + d * d - l2 * l2) / (2 * l1 * d));
+    const a = base + bend * off;
+    const j = [root[0] + Math.cos(a) * l1, root[1] + Math.sin(a) * l1];
+    const b = Math.atan2(target[1] - j[1], target[0] - j[0]);
+    return [j, [j[0] + Math.cos(b) * l2, j[1] + Math.sin(b) * l2]];
+  }
+
+  // Standard poses to keep motion definitions short
+  const STAND = (x, extra) => Object.assign({ hip: [x, FLOOR - 3 - L.th - L.sh], t: 180, foot: [x, FLOOR - 3], hang: true }, extra || {});
+
+  /* ---------- motions ---------- */
+  const M = {};
+  // Squat: hips back and down, chest forward, feet planted
+  const squatA = STAND(58), squatB = { hip: [46, 52], t: 145, foot: [59, FLOOR - 3] };
+  M.squat = { A: Object.assign({}, squatA, { hand: [74, 40], hang: false, eb: 1 }), B: Object.assign({}, squatB, { hand: [76, 42], eb: 1 }) };
+  M.backsquat = { load: 'back', A: Object.assign({}, squatA, { hand: [55, 19], eb: -1, hang: false }), B: Object.assign({}, squatB, { handRel: [-3, 1], eb: -1 }) };
+  M.backsquat.A.handRel = [-3, 1];
+  M.frontsquat = { load: 'chest', A: Object.assign({}, squatA, { handRel: [5, 3], eb: 1, hang: false }), B: Object.assign({}, squatB, { t: 158, handRel: [5, 3], eb: 1 }) };
+  M.goblet = Object.assign({}, M.frontsquat, { load: 'kbchest' });
+  // Deadlift: hinge with bar from floor to hips
+  M.deadlift = { load: 'bar', A: { hip: [46, 46], t: 122, foot: [59, FLOOR - 3], kb: 1, hang: true }, B: Object.assign(STAND(55), { foot: [59, FLOOR - 3] }) };
+  M.rdl = { load: 'bar', A: { hip: [44, 44], t: 105, foot: [56, FLOOR - 3], hang: true }, B: Object.assign(STAND(55), { foot: [56, FLOOR - 3] }) };
+  M.kbswing = { load: 'kb', A: { hip: [44, 44], t: 120, foot: [56, FLOOR - 3], handRel: [-2, 26], eb: 1 }, B: Object.assign(STAND(55), { foot: [56, FLOOR - 3], hang: false, handRel: [24, 0], eb: 1 }) };
+  // Lying press on a bench
+  M.bench = { load: 'bar', prop: 'bench', A: { hip: [72, 50], t: -90, foot: [86, FLOOR - 3], kb: -1, handRel: [8, -22], eb: 1 }, B: { hip: [72, 50], t: -90, foot: [86, FLOOR - 3], kb: -1, handRel: [9, -7], eb: 1 } };
+  M.dbbench = Object.assign({}, M.bench, { load: 'db' });
+  M.floorpress = { load: 'kb', prop: 'floor', A: { hip: [66, 66], t: -90, foot: [84, FLOOR - 2], kb: -1, handRel: [4, -22], eb: 1 }, B: { hip: [66, 66], t: -90, foot: [84, FLOOR - 2], kb: -1, handRel: [6, -6], eb: 1 } };
+  // Push-ups: rigid plank pivoting on the toes, hands planted
+  const pu = (top, hands, footX) => {
+    const ang = (rise) => 90 + Math.asin(rise / (L.th + L.sh + L.torso)) * 180 / Math.PI;
+    const mk = (rise) => { const a = ang(rise); const foot = [footX, FLOOR - 2]; const hip = add(foot, a, L.th + L.sh); return { hip, t: a, foot, hand: hands, eb: 1, kb: 1 }; };
+    return { A: mk(top), B: mk(top - 14) };
+  };
+  M.pushup = pu(24, [80, FLOOR - 1], 26);
+  M.inclinepush = Object.assign(pu(34, [84, 50], 24), { prop: 'box' });
+  M.pikepush = { A: { hip: [56, 30], t: 25, foot: [40, FLOOR - 2], hand: [76, FLOOR - 1], eb: -1, kb: 1 }, B: { hip: [54, 36], t: 52, foot: [40, FLOOR - 2], hand: [76, FLOOR - 1], eb: -1, kb: 1 } };
+  // Dips
+  M.dip = { prop: 'dipbars', A: { hip: [58, 26], t: 178, foot: [54, 58], kb: 1, hand: [62, 26], eb: -1 }, B: { hip: [57, 38], t: 168, foot: [52, 70], kb: 1, hand: [62, 26], eb: -1 } };
+  // Overhead press
+  M.ohp = { load: 'bar', A: Object.assign(STAND(58), { hang: false, handRel: [4, -1], eb: 1 }), B: Object.assign(STAND(58), { hang: false, handRel: [1, -24], eb: 1 }) };
+  M.dbpress = Object.assign({}, M.ohp, { load: 'db' });
+  M.kbpress = Object.assign({}, M.ohp, { load: 'kb' });
+  M.thruster = { load: 'kb', A: Object.assign({}, squatB, { handRel: [5, 2], eb: 1, t: 155 }), B: Object.assign(STAND(58), { foot: [59, FLOOR - 3], hang: false, handRel: [1, -24], eb: 1 }) };
+  M.lateral = { load: 'db', A: Object.assign(STAND(58), { hang: false, handRel: [2, 24], eb: 1 }), B: Object.assign(STAND(58), { hang: false, handRel: [23, 2], eb: 1 }) };
+  // Rows
+  M.row = { load: 'bar', A: { hip: [46, 44], t: 118, foot: [58, FLOOR - 3], handRel: [2, 24], eb: -1 }, B: { hip: [46, 44], t: 118, foot: [58, FLOOR - 3], handRel: [-6, 12], eb: -1 } };
+  M.dbrow = Object.assign({}, M.row, { load: 'db' });
+  M.invrow = { prop: 'lowbar', A: { hip: [58.4, 65.6], t: 101, foot: [26, 72], kb: 1, hand: [82, 36], eb: 1 }, B: { hip: [55.1, 56.5], t: 118, foot: [26, 72], kb: 1, hand: [82, 36], eb: 1 } };
+  M.cablerow = { prop: 'seat', A: { hip: [48, 58], t: 160, foot: [82, 62], kb: -1, handRel: [24, 6], eb: -1 }, B: { hip: [48, 58], t: 175, foot: [82, 62], kb: -1, handRel: [4, 10], eb: -1 } };
+  M.facepull = { prop: 'cable', A: Object.assign(STAND(52), { hang: false, handRel: [24, 0], eb: 1 }), B: Object.assign(STAND(52), { hang: false, handRel: [9, -6], eb: -1 }) };
+  // Vertical pulls
+  M.pullup = { prop: 'bar', A: { hip: [60, 42.5], t: 180, foot: [55, 72], kb: -1, hand: [62, -6], eb: -1 }, B: { hip: [60, 27], t: 176, foot: [55, 56], kb: -1, hand: [62, -6], eb: -1 } };
+  M.hang = { prop: 'bar', A: M.pullup.A, B: Object.assign({}, M.pullup.A, { hip: [60, 39.5], foot: [55, 69] }) };
+  M.pulldown = { prop: 'seat', A: { hip: [52, 58], t: 180, foot: [74, FLOOR - 2], kb: 1, handRel: [6, -24], eb: -1 }, B: { hip: [52, 58], t: 172, foot: [74, FLOOR - 2], kb: 1, handRel: [6, -2], eb: -1 } };
+  M.legraise = { prop: 'bar', A: { hip: [60, 42.5], t: 180, foot: [61, 75.5], kb: 1, hand: [62, -6], eb: -1 }, B: { hip: [59, 42], t: 176, foot: [92, 40], kb: 1, hand: [62, -6], eb: -1 } };
+  // Lunges / split squats
+  M.split = { A: { hip: [58, 40], t: 180, foot: [70, FLOOR - 3], foot2: [42, FLOOR - 3], kb: 1, hang: true }, B: { hip: [57, 51], t: 176, foot: [70, FLOOR - 3], foot2: [42, FLOOR - 3], kb: 1, hang: true } };
+  M.dbsplit = Object.assign({}, M.split, { load: 'db' });
+  M.stepup = { load: 'db', prop: 'box', A: { hip: [52, 40], t: 172, foot: [70, 54], foot2: [50, FLOOR - 3], kb: 1, hang: true }, B: { hip: [68, 22], t: 180, foot: [70, 54], foot2: [64, 54], kb: 1, hang: true } };
+  M.pistol = { A: Object.assign(STAND(56), { foot2: [70, FLOOR - 20], hang: false, handRel: [20, 4], eb: 1 }), B: { hip: [46, 58], t: 150, foot: [57, FLOOR - 3], foot2: [82, FLOOR - 10], kb: 1, handRel: [22, 4], eb: 1 } };
+  // Hips / glutes
+  M.bridge = { prop: 'floor', A: { hip: [58, FLOOR - 5], t: -90, foot: [80, FLOOR - 2], kb: -1, hand: [44, FLOOR - 1], eb: 1 }, B: { hip: [60, FLOOR - 17], t: -72, foot: [80, FLOOR - 2], kb: -1, hand: [44, FLOOR - 1], eb: 1 } };
+  M.hipthrust = Object.assign({}, M.bridge, { load: 'hipbar' });
+  M.legcurl = { prop: 'benchlow', A: { hip: [62, 50], t: -90, foot: [92, 50], foot2: [92, 50], kb: -1, hand: [30, 54], eb: 1 }, B: { hip: [62, 50], t: -90, foot: [78, 32], foot2: [78, 32], kb: -1, hand: [30, 54], eb: 1 } };
+  M.nordic = { prop: 'floor', A: { hip: [52, 55], t: 180, foot: [36, 72], kb: 1, handRel: [7, 12], eb: -1 }, B: { hip: [66.7, 63.5], t: 120, foot: [36, 72], kb: 1, hand: [94, 73], eb: 1 } };
+  // Core
+  M.plank = { prop: 'floor', A: { hip: [60.3, 65.1], t: 102, foot: [28, 72], kb: 1, hand: [95, 72], eb: 1 }, B: { hip: [60.3, 63.6], t: 103, foot: [28, 72], kb: 1, hand: [95, 72], eb: 1 } };
+  M.abwheel = { prop: 'wheel', A: { hip: [54, 56], t: 150, foot: [40, FLOOR - 2], kb: 1, hand: [66, FLOOR - 3], eb: 1 }, B: { hip: [60, 62], t: 100, foot: [40, FLOOR - 2], kb: 1, hand: [94, FLOOR - 3], eb: 1 } };
+  M.deadbug = { prop: 'floor', A: { hip: [64, FLOOR - 5], t: -90, foot: [72, 52], foot2: [72, 52], kb: 1, handRel: [2, -24], eb: 1 }, B: { hip: [64, FLOOR - 5], t: -90, foot: [86, FLOOR - 8], foot2: [72, 52], kb: 1, handRel: [-22, -6], hand2Rel: [2, -24], eb: 1 } };
+  M.hollow = { prop: 'floor', A: { hip: [62, FLOOR - 5], t: -80, foot: [94, FLOOR - 10], kb: 1, handRel: [-22, -8], eb: 1 }, B: { hip: [62, FLOOR - 5], t: -78, foot: [94, FLOOR - 12], kb: 1, handRel: [-22, -10], eb: 1 } };
+  M.lsit = { prop: 'parallettes', A: { hip: [56, 52], t: 180, foot: [80, 52], kb: 1, hand: [58, 64], eb: -1 }, B: { hip: [56, 51], t: 180, foot: [80, 50], kb: 1, hand: [58, 64], eb: -1 } };
+  M.mountain = { prop: 'floor', A: { hip: [52, 54], t: 102, foot: [28, FLOOR - 2], foot2: [46, FLOOR - 8], kb: 1, hand: [78, FLOOR - 1], eb: -1 }, B: { hip: [52, 54], t: 102, foot: [46, FLOOR - 8], foot2: [28, FLOOR - 2], kb: 1, hand: [78, FLOOR - 1], eb: -1 }, speed: 0.45 };
+  M.handstand = { prop: 'wall', A: { hip: [72, 30], t: 0, foot: [76, 0], kb: -1, hand: [72, FLOOR - 1], eb: 1 }, B: { hip: [72, 34], t: 0, foot: [76, 4], kb: -1, hand: [72, FLOOR - 1], eb: 1 } };
+  M.windmill = { load: 'kb', A: Object.assign(STAND(56), { hang: false, handRel: [0, -25], eb: 1 }), B: { hip: [50, 42], t: 115, foot: [58, FLOOR - 3], handRel: [0, -25], hand2Rel: [0, 24], eb: 1 } };
+  // Arms + calves + carry
+  M.curl = { load: 'db', A: Object.assign(STAND(56), { hang: false, handRel: [3, 24], eb: -1 }), B: Object.assign(STAND(56), { hang: false, handRel: [8, 2], eb: -1 }) };
+  M.pushdown = { prop: 'cablehigh', A: Object.assign(STAND(52), { hang: false, handRel: [10, 4], eb: -1 }), B: Object.assign(STAND(52), { hang: false, handRel: [5, 24], eb: -1 }) };
+  M.calf = Object.assign({}, { A: Object.assign(STAND(58), { hand: null }), B: Object.assign(STAND(58), { hip: [58, STAND(58).hip[1] - 7], foot: [60, FLOOR - 10] }) });
+  M.carry = { load: 'db', A: { hip: [58, 37], t: 180, foot: [66, FLOOR - 3], foot2: [50, FLOOR - 3], kb: 1, hang: true }, B: { hip: [58, 37], t: 180, foot: [50, FLOOR - 3], foot2: [66, FLOOR - 3], kb: 1, hang: true }, speed: 0.6 };
+  // Running + warm-ups
+  M.run = { A: { hip: [58, 36], t: 168, foot: [72, 62], foot2: [42, 56], kb: 1, handRel: [10, 8], hand2Rel: [-8, 16], eb: -1 }, B: { hip: [58, 34], t: 168, foot: [42, 56], foot2: [72, 62], kb: 1, handRel: [-8, 16], hand2Rel: [10, 8], eb: -1 }, speed: 0.4 };
+  M.walk = Object.assign({}, M.carry, { load: null, speed: 0.7 });
+  M.armcircle = { A: Object.assign(STAND(58), { hang: false, handRel: [24, 0], eb: 1 }), B: Object.assign(STAND(58), { hang: false, handRel: [0, -25], eb: 1 }) };
+  M.catcow = { prop: 'floor', A: { hip: [44, 52], t: 90, foot: [30, FLOOR - 2], kb: -1, hand: [70, FLOOR - 1], eb: 1, back: -4 }, B: { hip: [44, 52], t: 90, foot: [30, FLOOR - 2], kb: -1, hand: [70, FLOOR - 1], eb: 1, back: 4 } };
+  M.getup = { load: 'kb', prop: 'floor', A: { hip: [56, FLOOR - 5], t: -90, foot: [80, FLOOR - 2], kb: -1, handRel: [0, -25], eb: 1 }, B: { hip: [58, 58], t: -150, foot: [80, FLOOR - 2], kb: -1, handRel: [0, -25], hand2: [36, FLOOR - 1], eb: 1 } };
+  M.highpull = { load: 'kb', A: { hip: [48, 46], t: 130, foot: [58, FLOOR - 3], handRel: [2, 24], eb: -1 }, B: Object.assign(STAND(56), { foot: [58, FLOOR - 3], hang: false, handRel: [8, 2], eb: -1 }) };
+  M.clean = { load: 'kb', A: { hip: [46, 46], t: 125, foot: [58, FLOOR - 3], handRel: [2, 24], eb: 1 }, B: Object.assign(STAND(56), { foot: [58, FLOOR - 3], hang: false, handRel: [6, 4], eb: 1 }) };
+  M.legpress = { prop: 'press', A: { hip: [44, 54], t: -130, foot: [80, 36], kb: -1, handRel: [12, 10], eb: 1 }, B: { hip: [44, 54], t: -130, foot: [64, 40], kb: -1, handRel: [12, 10], eb: 1 } };
+
+  // Which motion each exercise uses (by id); anything missing falls back to its pattern
+  const BY_ID = {
+    EX001: 'backsquat', EX002: 'frontsquat', EX003: 'goblet', EX004: 'legpress', EX005: 'dbsplit', EX006: 'dbsplit', EX007: 'stepup',
+    EX008: 'deadlift', EX009: 'deadlift', EX010: 'rdl', EX011: 'hipthrust', EX012: 'legcurl', EX013: 'bench', EX014: 'dbbench', EX015: 'bench',
+    EX016: 'bench', EX017: 'dip', EX018: 'ohp', EX019: 'dbpress', EX020: 'lateral', EX021: 'row', EX022: 'dbrow', EX023: 'cablerow', EX024: 'facepull',
+    EX025: 'pulldown', EX026: 'pullup', EX027: 'pullup', EX028: 'carry', EX029: 'legraise', EX030: 'abwheel', EX031: 'curl', EX032: 'pushdown',
+    EX033: 'calf', EX034: 'goblet', EX035: 'frontsquat', EX036: 'pistol', EX037: 'getup', EX038: 'kbswing', EX039: 'rdl', EX040: 'clean', EX041: 'clean',
+    EX042: 'kbpress', EX043: 'kbpress', EX044: 'floorpress', EX045: 'dbrow', EX046: 'dbrow', EX047: 'highpull', EX048: 'thruster', EX049: 'windmill',
+    EX050: 'armcircle', EX051: 'kbswing', EX052: 'carry', EX053: 'inclinepush', EX054: 'pushup', EX055: 'pushup', EX056: 'pushup', EX057: 'pushup',
+    EX058: 'pushup', EX059: 'pushup', EX060: 'hang', EX061: 'hang', EX062: 'invrow', EX063: 'pullup', EX064: 'pullup', EX065: 'pullup', EX066: 'pullup',
+    EX067: 'pullup', EX068: 'pullup', EX069: 'dip', EX070: 'dip', EX071: 'dip', EX072: 'dip', EX073: 'squat', EX074: 'split', EX075: 'split',
+    EX076: 'pistol', EX077: 'pistol', EX078: 'pistol', EX079: 'bridge', EX080: 'bridge', EX081: 'rdl', EX082: 'nordic', EX083: 'plank', EX084: 'deadbug',
+    EX085: 'hollow', EX086: 'legraise', EX087: 'lsit', EX088: 'legraise', EX089: 'lsit', EX090: 'pikepush', EX091: 'pikepush', EX092: 'handstand',
+    EX093: 'handstand', EX094: 'handstand', EX095: 'armcircle', EX096: 'pikepush', EX097: 'catcow', EX098: 'split', EX099: 'mountain', EX100: 'run',
+    EX101: 'facepull', EX102: 'armcircle', EX103: 'squat', EX104: 'walk', EX105: 'run', EX106: 'run', EX107: 'run', EX108: 'run',
+  };
+  const BY_PATTERN = { squat: 'squat', lunge: 'split', hinge: 'rdl', hpush: 'pushup', vpush: 'ohp', hpull: 'row', vpull: 'pullup', core: 'plank', run: 'run', carry: 'carry', arms: 'curl', calves: 'calf', warm: 'armcircle' };
+  const motionFor = (ex) => (ex && (BY_ID[ex.id] || BY_PATTERN[ex.p])) || 'squat';
+
+  /* ---------- solve one frame ---------- */
+  function solve(P) {
+    const hip = P.hip, S = add(hip, P.t, L.torso);
+    const head = add(S, P.t + (P.h || 0), L.neck);
+    const arm = (rel, abs) => {
+      if (P.hang && !abs && !rel) return [add(S, 4, L.ua), add(add(S, 4, L.ua), 0, L.fa)];
+      const target = abs || [S[0] + rel[0], S[1] + rel[1]];
+      return ik(S, target, L.ua, L.fa, P.eb || 1);
+    };
+    const leg = (target) => ik(hip, target, L.th, L.sh, -(P.kb || 1));
+    const a1 = arm(P.handRel, P.hand), a2 = arm(P.hand2Rel || P.handRel, P.hand2 || P.hand);
+    const l1 = leg(P.foot), l2 = leg(P.foot2 || P.foot);
+    return { hip, S, head, a1, a2, l1, l2, back: P.back || 0 };
+  }
+  function mix(A, B, k) {
+    const out = {};
+    for (const key of new Set([...Object.keys(A), ...Object.keys(B)])) {
+      const a = A[key], b = B[key];
+      if (Array.isArray(a) && Array.isArray(b)) out[key] = lerpP(a, b, k);
+      else if (typeof a === 'number' && typeof b === 'number') out[key] = lerp(a, b, k);
+      else out[key] = k < 0.5 ? (a !== undefined ? a : b) : (b !== undefined ? b : a);
+    }
+    return out;
+  }
+  // Rel targets are relative to the shoulder; resolve them per pose before mixing so the hand path is smooth
+  function absolutise(P) {
+    const Q = Object.assign({}, P);
+    const S = add(P.hip, P.t, L.torso);
+    if (P.handRel && !P.hand) { Q.hand = [S[0] + P.handRel[0], S[1] + P.handRel[1]]; }
+    if (P.hand2Rel && !P.hand2) { Q.hand2 = [S[0] + P.hand2Rel[0], S[1] + P.hand2Rel[1]]; }
+    if (Q.hand && !P.hand2 && !P.hand2Rel) Q.hand2 = Q.hand;
+    delete Q.handRel; delete Q.hand2Rel;
+    if (P.hang && !Q.hand) { Q.hand = add(add(S, 4, L.ua), 0, L.fa); Q.hand2 = Q.hand; Q.eb = Q.eb || 1; }
+    delete Q.hang;
+    return Q;
+  }
+
+  /* ---------- drawing ---------- */
+  const NS = 'http://www.w3.org/2000/svg';
+  let gid = 0;
+  const f1 = (n) => n.toFixed(1);
+  const line = (p, q) => `M${f1(p[0])} ${f1(p[1])}L${f1(q[0])} ${f1(q[1])}`;
+  const path2 = (a, j, b) => `M${f1(a[0])} ${f1(a[1])}L${f1(j[0])} ${f1(j[1])}L${f1(b[0])} ${f1(b[1])}`;
+  function propSvg(prop) {
+    const st = 'fill="none" stroke="#4a4e66" stroke-width="2.4" stroke-linecap="round"';
+    const fl = 'fill="#2a2d40"';
+    switch (prop) {
+      case 'bench': return `<rect x="38" y="53" width="48" height="5" rx="2" ${fl}/><path d="M44 58v16M80 58v16" ${st}/>`;
+      case 'benchlow': return `<rect x="24" y="55" width="72" height="5" rx="2" ${fl}/><path d="M30 60v14M90 60v14" ${st}/>`;
+      case 'box': return `<rect x="60" y="54" width="34" height="20" rx="2" ${fl}/>`;
+      case 'bar': return `<path d="M30 -6H94" stroke="#c9cad8" stroke-width="2.6" stroke-linecap="round"/><path d="M34 -6V-22M90 -6V-22" ${st}/>`;
+      case 'lowbar': return `<path d="M70 36H100" stroke="#c9cad8" stroke-width="2.6" stroke-linecap="round"/><path d="M96 36V74" ${st}/>`;
+      case 'dipbars': return `<path d="M61 26H86" stroke="#c9cad8" stroke-width="2.6" stroke-linecap="round"/><path d="M82 26V74" ${st}/>`;
+      case 'parallettes': return `<path d="M48 64H70" stroke="#c9cad8" stroke-width="2.6" stroke-linecap="round"/><path d="M52 64V74M66 64V74" ${st}/>`;
+      case 'seat': return `<rect x="36" y="58" width="22" height="5" rx="2" ${fl}/><path d="M47 63V74" ${st}/><path d="M100 -20V74" ${st}/>`;
+      case 'cable': case 'cablehigh': return `<path d="M104 -20V74" ${st}/><circle cx="102" cy="${prop === 'cable' ? 22 : 0}" r="2.4" fill="#4a4e66"/>`;
+      case 'wall': return `<path d="M80 -24V74" stroke="#4a4e66" stroke-width="3"/>`;
+      case 'wheel': return '';
+      case 'press': return `<rect x="30" y="54" width="22" height="5" rx="2" ${fl} transform="rotate(-20 41 56)"/><path d="M72 22L88 44" stroke="#c9cad8" stroke-width="3" stroke-linecap="round"/>`;
+      default: return '';
+    }
+  }
+  function loadSvg(load, F, def) {
+    const w = F.a1[1], w2 = F.a2[1];
+    const plate = (p, r = 8) => `<circle cx="${f1(p[0])}" cy="${f1(p[1])}" r="${r}" fill="#1b1d2b" stroke="#c9cad8" stroke-width="2"/><circle cx="${f1(p[0])}" cy="${f1(p[1])}" r="1.6" fill="#c9cad8"/>`;
+    const db = (p) => `<rect x="${f1(p[0] - 4.5)}" y="${f1(p[1] - 2.2)}" width="9" height="4.4" rx="1.6" fill="#c9cad8"/>`;
+    const kb = (p) => `<circle cx="${f1(p[0])}" cy="${f1(p[1] + 4.2)}" r="3.6" fill="#c9cad8"/><path d="M${f1(p[0] - 2)} ${f1(p[1] + 1)}Q${f1(p[0])} ${f1(p[1] - 2.4)} ${f1(p[0] + 2)} ${f1(p[1] + 1)}" stroke="#c9cad8" stroke-width="1.4" fill="none"/>`;
+    switch (load) {
+      case 'bar': return plate(w, def && def.prop === 'bench' ? 6.5 : 8);
+      case 'back': { const p = add(F.S, -90 + (F.t || 0) * 0, 0); return plate([F.S[0] - 2, F.S[1] - 1]); }
+      case 'chest': return plate([F.S[0] + 4, F.S[1] + 1], 6.5);
+      case 'kbchest': return kb([F.S[0] + 6, F.S[1]]);
+      case 'hipbar': return plate([F.hip[0], F.hip[1] - 4], 7);
+      case 'db': return db(w2) + db(w);
+      case 'kb': return kb(w);
+      default: return '';
+    }
+  }
+  function draw(svg, F, def, id) {
+    const near = (pts) => pts;
+    const limbs = (o) => ({ arm: (a) => path2(F.S, a[0], a[1]), leg: (l) => path2(F.hip, l[0], l[1]) });
+    const { arm, leg } = limbs();
+    // torso with optional back curve (cat-cow)
+    const mid = [(F.hip[0] + F.S[0]) / 2, (F.hip[1] + F.S[1]) / 2 + F.back];
+    const torso = `M${f1(F.hip[0])} ${f1(F.hip[1])}Q${f1(mid[0])} ${f1(mid[1])} ${f1(F.S[0])} ${f1(F.S[1])}`;
+    const prop = def.prop === 'wheel' ? `<circle cx="${f1(F.a1[1][0])}" cy="${f1(F.a1[1][1] + 1)}" r="4" fill="none" stroke="#c9cad8" stroke-width="2"/>` : '';
+    svg.querySelector('.fig').innerHTML =
+      `<g opacity=".42"><path d="${leg(F.l2)}"/><path d="${arm(F.a2)}"/></g>` +
+      `<path d="${torso}" stroke-width="6"/><path d="${leg(F.l1)}"/>` +
+      `<circle cx="${f1(F.head[0])}" cy="${f1(F.head[1])}" r="${L.head}" fill="url(#ag${id})" stroke="none"/>` +
+      `<path d="${arm(F.a1)}"/>`;
+    svg.querySelector('.load').innerHTML = prop + loadSvg(def.load, F, def);
+  }
+
+  /* ---------- public: build an animated figure ---------- */
+  const live = new Set();
+  let raf = null;
+  const ease = (x) => x * x * (3 - 2 * x);
+  function frame(now) {
+    raf = null;
+    for (const item of live) {
+      if (!item.svg.isConnected) { live.delete(item); continue; }
+      const period = 2600 * (item.def.speed || 1);
+      const ph = ((now + item.offset) % period) / period;
+      const k = ph < 0.42 ? ease(ph / 0.42) : ph < 0.5 ? 1 : ph < 0.92 ? 1 - ease((ph - 0.5) / 0.42) : 0;
+      draw(item.svg, solve(mix(item.A, item.B, k)), item.def, item.id);
+    }
+    if (live.size) raf = requestAnimationFrame(frame);
+  }
+  const reduced = () => { try { return matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { return false; } };
+  function figure(ex, motionKey) {
+    const key = motionKey || motionFor(ex);
+    const def = M[key] || M.squat;
+    const id = ++gid;
+    const svg = document.createElementNS(NS, 'svg');
+    svg.setAttribute('viewBox', '-15 -24 150 100');
+    svg.setAttribute('class', 'anim');
+    svg.setAttribute('aria-hidden', 'true');
+    svg.innerHTML = `<defs><linearGradient id="ag${id}" gradientUnits="userSpaceOnUse" x1="10" y1="-20" x2="110" y2="76"><stop offset="0" stop-color="#8f7cff"/><stop offset="1" stop-color="#ff5ca8"/></linearGradient></defs>` +
+      `<path d="M-10 ${FLOOR + 1}H130" stroke="#23263a" stroke-width="1.5"/>` + propSvg(def.prop) +
+      `<g class="fig" fill="none" stroke="url(#ag${id})" stroke-width="4.6" stroke-linecap="round" stroke-linejoin="round"></g><g class="load"></g>`;
+    const item = { svg, def, id, A: absolutise(def.A), B: absolutise(def.B), offset: Math.random() * 400 };
+    draw(svg, solve(item.A), def, id);
+    if (!reduced()) { live.add(item); if (!raf) raf = requestAnimationFrame(frame); }
+    return svg;
+  }
+  function still(key, k) {
+    const def = M[key]; const id = ++gid;
+    const svg = document.createElementNS(NS, 'svg'); svg.setAttribute('viewBox', '-15 -24 150 100'); svg.setAttribute('class', 'anim');
+    svg.innerHTML = `<defs><linearGradient id="ag${id}" gradientUnits="userSpaceOnUse" x1="10" y1="-20" x2="110" y2="76"><stop offset="0" stop-color="#8f7cff"/><stop offset="1" stop-color="#ff5ca8"/></linearGradient></defs>` +
+      `<path d="M-10 ${FLOOR + 1}H130" stroke="#23263a" stroke-width="1.5"/>` + propSvg(def.prop) +
+      `<g class="fig" fill="none" stroke="url(#ag${id})" stroke-width="4.6" stroke-linecap="round" stroke-linejoin="round"></g><g class="load"></g>`;
+    draw(svg, solve(mix(absolutise(def.A), absolutise(def.B), k)), def, id);
+    return svg;
+  }
+  return { figure, still, motionFor, MOTIONS: M, BY_ID };
+})();
+if (typeof module !== 'undefined') module.exports = ANIM;

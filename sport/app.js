@@ -2,7 +2,7 @@
    and levels up skills. Data lives on the phone (IndexedDB + localStorage mirror). */
 'use strict';
 
-const APP_VERSION = '3.1.0';
+const APP_VERSION = '3.2.0';
 const SCHEMA = 1;
 const TRACKER_LS = 'daily-log-state'; // Dagtracker's data (same web address, so readable here)
 const TRACKER_INBOX = 'dagtracker-sport-inbox'; // days the tracker should mark as "sport: yes"
@@ -130,12 +130,9 @@ async function keepAwake(on) {
 }
 function mmss(sec) { sec = Math.max(0, Math.round(sec)); return `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}`; }
 
-// Start/end photos flip every 1.2 s (CSS), like a two-frame animation
+// Small neon animation of the movement (anim.js), in place of the old start/end photos
 function photo(ex, cls = '') {
-  if (!ex.a) return el('div', { class: `ph none ${cls}` }, el('span', {}, iconFor(ex)));
-  return el('div', { class: `ph ${cls}` },
-    el('img', { src: ex.a, alt: exName(ex), loading: 'lazy' }),
-    el('img', { src: ex.b, alt: '', class: 'b', loading: 'lazy' }));
+  return el('div', { class: `ph fig ${cls}` }, ANIM.figure(ex));
 }
 function iconFor(ex) {
   const p = ex.p;
