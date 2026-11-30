@@ -834,4 +834,41 @@ function trainerReport(state, wk) {
   return { wk, to, res, minutes: res.minutes, muscles, lifts, levelups, prs, focus, light: lightWeek(state, next), notes: coachNotes(state, end, state.settings && state.settings.place) };
 }
 
-if (typeof module !== 'undefined') module.exports = { setsPerMuscle, muscleList, muscleSetsBetween, stallInfo, stalledLifts, lightWeek, coachNotes, trainerReport, exMuscles, MUSCLE_TARGET, recovery, weekVolume, volume, rankFor, checkBadges, BADGES, estimateKg, ANCHORS, anchorKg, generateStrength, generateRun, applyProgress, parseReps, parseTest, characterLevel, streak, weekResult, tierFor, TIERS, estimate, exerciseFor, LADDERS, SKILL_LADDERS, EX_BY_ID, dayKey, weekKey, ladderExercises, maxLevel, runLevel, ladderLevel, lastLog, bodyweight, longestRun };
+/* ---------- fixed base workout (Guido, 2026-11-30): the same 6 exercises every session ----------
+   Squat, deadlift, bench press, pull-up, overhead press, kettlebell swing (swings last and moderate: deadlift is also a hinge).
+   The lifts stay the same so the weights can go up every session; a swap in the workout only changes that one day. */
+const BASE = [
+  { kind: 'main', slots: [{ id: 'EX001', alts: ['EX002', 'EX003', 'EX004'] }] },
+  { kind: 'main', sets: 2, slots: [{ id: 'EX008', alts: ['EX009', 'EX010'] }] },
+  { kind: 'superset', slots: [{ id: 'EX013', alts: ['EX014', 'EX015', 'EX016'] }, { id: 'EX027', alts: ['EX026', 'EX025', 'EX064'] }] },
+  { kind: 'superset', slots: [{ id: 'EX018', alts: ['EX019', 'EX042'] }, { id: 'EX038', alts: ['EX011', 'EX010'] }] },
+];
+function generateFixed(state, opts) {
+  const minutes = opts.minutes, today = opts.today || new Date();
+  const lw = lightWeek(state, today), light = lw.active;
+  const sets = minutes <= 20 || light ? 2 : 3;
+  const blocks = [];
+  BASE.forEach((b, bi) => {
+    const items = b.slots.map((slot, si) => {
+      const ex = slot.id ? EX_BY_ID[slot.id] : exerciseFor(state, slot.ladder, 'gym');
+      if (!ex) return null;
+      const n = b.kind === 'main' ? (light ? 2 : b.sets || 3) : sets;
+      const it = prescribe(state, ex, n, b.kind === 'main' ? 'main' : 'superset', light);
+      it.alts = [...new Set([ex.id, slot.id, ...slot.alts].filter(Boolean))];
+      return it;
+    }).filter(Boolean);
+    if (items.length) blocks.push({ kind: b.kind, patterns: [...new Set(items.map((it) => EX_BY_ID[it.ex].p))], items });
+  });
+  const plan = { kind: 'gym', place: 'gym', mode: 'gym', minutes, warmup: null, blocks, light, lightReason: light ? lw.reason : null, fixed: true,
+    cardio: minutes >= 60 ? { minutes: 10, what: 'bike' } : null };
+  fitToTime(state, plan, 'gym');
+  // deadlift and swings stay moderate (both load the lower back): max 3 sets
+  for (const b of plan.blocks) for (const it of b.items) if (['EX008', 'EX038'].includes(it.ex)) while (it.sets.length > 3) it.sets.pop();
+  if (plan.cardio) plan.cardio.minutes = Math.min(20, Math.max(plan.cardio.minutes, minutes - estimate(plan) + plan.cardio.minutes)); // trims sets down to 2 each; adds a core finisher or sets when there is time left
+  // still too long (15–20 min): keep the base, one working set fewer on the big lifts first
+  for (const b of plan.blocks) if (estimate(plan) > minutes + 2 && b.kind === 'main' && b.items[0].sets.length > 1) b.items[0].sets.pop();
+  plan.estimate = estimate(plan);
+  return plan;
+}
+
+if (typeof module !== 'undefined') module.exports = { generateFixed, BASE, setsPerMuscle, muscleList, muscleSetsBetween, stallInfo, stalledLifts, lightWeek, coachNotes, trainerReport, exMuscles, MUSCLE_TARGET, recovery, weekVolume, volume, rankFor, checkBadges, BADGES, estimateKg, ANCHORS, anchorKg, generateStrength, generateRun, applyProgress, parseReps, parseTest, characterLevel, streak, weekResult, tierFor, TIERS, estimate, exerciseFor, LADDERS, SKILL_LADDERS, EX_BY_ID, dayKey, weekKey, ladderExercises, maxLevel, runLevel, ladderLevel, lastLog, bodyweight, longestRun };

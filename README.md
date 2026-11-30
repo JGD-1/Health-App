@@ -56,6 +56,7 @@ When changing files, bump `CACHE` in `sport/sw.js` and `APP_VERSION` in `sport/a
   remaining sets 10% and the next workout starts there. Gym ladders start at the barbell lifts (`DEFAULT_LEVELS`).
 - Gamification (v2): ranks from character level, 17 badges (`BADGES`), celebration screen with kg lifted. No coins, shop or leaderboards.
 - Design (v3, "Neon + Data"): start screen is one week-goal ring (strength, runs, minutes), a thin rank bar, a stats row (volume this week, streak, badges) and a recovery list per muscle group (`recovery()` in engine.js: 48 h after strength, 24 h for legs after a run). Gym/home, type and time sit in one sheet behind three small buttons.
+- Base workout (v3.3): gym default is a fixed session of 6 exercises (`BASE` / `generateFixed()` in engine.js): squat, deadlift (max 3 sets), bench press + pull-up, overhead press + kettlebell swing (max 3 sets). Swaps in the workout use the slot alternatives and only change that day. "Afwisselend" keeps the old generator.
 - Trainer checks (v3.1, `engine.js`): every exercise maps to muscles (`PATTERN_MUSCLES` + `MUSCLE_OVERRIDES`; helper muscle = half a set).
   Weekly hard sets per muscle (target 10 for chest, back, shoulders, quads, hamstrings, glutes; 6 for biceps, triceps, calves, core).
   The generator ranks patterns by how far their muscles are below target (last 7 days), then by days since trained; gym accessories

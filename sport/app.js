@@ -2,7 +2,7 @@
    and levels up skills. Data lives on the phone (IndexedDB + localStorage mirror). */
 'use strict';
 
-const APP_VERSION = '3.2.0';
+const APP_VERSION = '3.3.0';
 const SCHEMA = 1;
 const TRACKER_LS = 'daily-log-state'; // Dagtracker's data (same web address, so readable here)
 const TRACKER_INBOX = 'dagtracker-sport-inbox'; // days the tracker should mark as "sport: yes"
@@ -10,7 +10,7 @@ const TRACKER_INBOX = 'dagtracker-sport-inbox'; // days the tracker should mark 
 function freshState() {
   return {
     schema: SCHEMA, createdAt: new Date().toISOString(),
-    settings: { lang: 'nl', place: 'gym', type: 'gym', minutes: 30, goals: { strength: 2, runs: 1 }, bodyweight: null, runner: 'beginner', tracker: true },
+    settings: { lang: 'nl', place: 'gym', type: 'gym', minutes: 30, goals: { strength: 2, runs: 1 }, bodyweight: null, runner: 'beginner', tracker: true, base: true },
     ladders: {}, runLevel: null, ladderUsed: {},
     workouts: [], // { id, date, start, end, kind: gym|cali|run|other, place, minutes, planned, effort 1-3, items, patterns, run, what, events }
     active: null, // workout in progress
@@ -180,7 +180,7 @@ function render() {
   else renderSettings();
 }
 function planTitle(p) {
-  const k = p.kind === 'run' ? tr('Run') : p.mode === 'gym' ? tr('Gym') : p.mode === 'home' ? tr('Home') : tr('Bodyweight');
+  const k = p.kind === 'run' ? tr('Run') : p.fixed ? tr('Base') : p.mode === 'gym' ? tr('Gym') : p.mode === 'home' ? tr('Home') : tr('Bodyweight');
   return `${k} · ${p.minutes} min`;
 }
 
@@ -200,7 +200,7 @@ function renderTrain() {
   const s = state.settings;
   fixType();
   const typeIc = { gym: '🏋️', cali: '🤸', run: '🏃' }[s.type];
-  const typeL = { gym: 'Strength', cali: 'Bodyweight', run: 'Run' }[s.type];
+  const typeL = { gym: s.base ? 'Base' : 'Strength', cali: 'Bodyweight', run: 'Run' }[s.type];
   root.append(el('div', { class: 'pick' },
     el('button', { onclick: openPickSheet }, s.place === 'home' ? '🏠 ' + tr('Home') : '📍 ' + tr('Gym')),
     el('button', { onclick: openPickSheet }, typeIc + ' ' + tr(typeL)),
@@ -245,6 +245,9 @@ function openPickSheet() {
       el('div', { class: 'lbl' }, tr('What do you want to do?')),
       el('div', { class: 'types n' + types.length }, types.map(([v, l]) => el('button', { class: 'type' + (s.type === v ? ' on' : ''), onclick: () => { s.type = v; save(); draw(); } },
         el('span', { class: 'type-ic' }, { gym: '🏋️', cali: '🤸', run: '🏃' }[v]), el('span', {}, tr(l))))),
+      s.type === 'gym' ? el('div', {}, el('div', { class: 'lbl' }, tr('Which exercises?')),
+        seg([[true, tr('My base (6 fixed)')], [false, tr('Varied')]], !!s.base, (v) => { s.base = v; save(); draw(); }),
+        el('p', { class: 'muted small' }, s.base ? tr('Squat, deadlift, bench press, pull-up, overhead press and kettlebell swing, every time. The weights go up as you get stronger.') : tr('Different exercises each time, chosen by what you trained least recently.'))) : null,
       el('div', { class: 'lbl' }, tr('How much time do you have?')),
       el('div', { class: 'chips' }, TIMES.map((m) => el('button', { class: 'chip' + (s.minutes === m ? ' on' : ''), onclick: () => { s.minutes = m; save(); draw(); } }, `${m} min`))),
       el('div', { class: 'sheet-actions' }, el('button', { class: 'btn primary', onclick: () => { closeSheet(); render(); } }, tr('Done'))));
@@ -379,6 +382,7 @@ function makeWorkout() {
   if (s.type === 'gym' && !s.startWeightsAsked) return openStartWeights(makeWorkout);
   let plan;
   if (s.type === 'run') plan = generateRun(state, { minutes: s.minutes });
+  else if (s.type === 'gym' && s.base) plan = generateFixed(state, { minutes: s.minutes });
   else plan = generateStrength(state, { mode: s.type === 'gym' ? 'gym' : s.place === 'home' ? 'home' : 'cali', minutes: s.minutes });
   state.active = { id: uid(), plan, created: new Date().toISOString(), started: null, rest: null, run: null };
   save(); setView('workout');
@@ -547,11 +551,12 @@ function openExercise(ex, it, bi, ii) {
       ex.up ? el('div', { class: 'wide' }, el('b', {}, tr('Level-up test')), testText(ex)) : null),
     el('p', {}, exCue(ex))];
   if (it && state.active) {
-    const alts = alternatives(ex, state.active.plan.mode).filter((x) => x.id !== ex.id);
+    const alts = (it.alts ? it.alts.map((id) => EX_BY_ID[id]).filter(Boolean) : alternatives(ex, state.active.plan.mode)).filter((x) => x.id !== ex.id);
     if (alts.length) {
       kids.push(el('div', { class: 'lbl' }, tr('Swap for')));
       kids.push(el('div', { class: 'alts' }, alts.map((x) => el('button', { class: 'alt', onclick: () => {
         const fresh = prescribe(state, x, it.sets.length, it.role);
+        if (it.alts) fresh.alts = it.alts;
         state.active.plan.blocks[bi].items[ii] = fresh; save(); closeSheet(); renderKeepScroll();
       } }, photo(x, 'sm'), el('span', {}, exName(x)), x.l ? el('small', {}, tr('level {n}', { n: x.lv })) : null))));
     }
@@ -598,6 +603,7 @@ function finish(effort, minutes, km) {
   } else {
     w.items = p.blocks.flatMap((b) => b.items).map((it) => ({ ex: it.ex, sets: it.sets.map((s) => ({ reps: s.reps, kg: s.kg, done: !!s.done })), rir: it.rir ?? null, tooHeavy: !!it.tooHeavy, note: it.note || null }));
     if (p.light) { w.light = true; w.lightReason = p.lightReason || null; }
+    if (p.fixed) w.base = true;
     w.patterns = [...new Set(p.blocks.filter((b) => b.items.some((it) => it.sets.some((s) => s.done))).flatMap((b) => b.patterns))];
   }
   const before = characterLevel(state);
