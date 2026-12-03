@@ -6,6 +6,7 @@
 'use strict';
 
 const ANIM = (() => {
+  const ANIM_STYLE = { v: 'neon' }; // 'neon' (stick figure) or 'solid' (body shapes)
   const L = { torso: 24, neck: 8, ua: 13, fa: 12, th: 17, sh: 16, head: 5 };
   const FLOOR = 74;
   const dir = (a) => [Math.sin(a * Math.PI / 180), Math.cos(a * Math.PI / 180)];
@@ -170,29 +171,29 @@ const ANIM = (() => {
   const line = (p, q) => `M${f1(p[0])} ${f1(p[1])}L${f1(q[0])} ${f1(q[1])}`;
   const path2 = (a, j, b) => `M${f1(a[0])} ${f1(a[1])}L${f1(j[0])} ${f1(j[1])}L${f1(b[0])} ${f1(b[1])}`;
   function propSvg(prop) {
-    const st = 'fill="none" stroke="#4a4e66" stroke-width="2.4" stroke-linecap="round"';
-    const fl = 'fill="#2a2d40"';
+    const st = 'fill="none" stroke="var(--prop, #4a4e66)" stroke-width="2.4" stroke-linecap="round"';
+    const fl = 'fill="var(--prop-fill, #2a2d40)"';
     switch (prop) {
       case 'bench': return `<rect x="38" y="53" width="48" height="5" rx="2" ${fl}/><path d="M44 58v16M80 58v16" ${st}/>`;
       case 'benchlow': return `<rect x="24" y="55" width="72" height="5" rx="2" ${fl}/><path d="M30 60v14M90 60v14" ${st}/>`;
       case 'box': return `<rect x="60" y="54" width="34" height="20" rx="2" ${fl}/>`;
-      case 'bar': return `<path d="M30 -6H94" stroke="#c9cad8" stroke-width="2.6" stroke-linecap="round"/><path d="M34 -6V-22M90 -6V-22" ${st}/>`;
-      case 'lowbar': return `<path d="M70 36H100" stroke="#c9cad8" stroke-width="2.6" stroke-linecap="round"/><path d="M96 36V74" ${st}/>`;
-      case 'dipbars': return `<path d="M61 26H86" stroke="#c9cad8" stroke-width="2.6" stroke-linecap="round"/><path d="M82 26V74" ${st}/>`;
-      case 'parallettes': return `<path d="M48 64H70" stroke="#c9cad8" stroke-width="2.6" stroke-linecap="round"/><path d="M52 64V74M66 64V74" ${st}/>`;
+      case 'bar': return `<path d="M30 -6H94" stroke="var(--metal, #c9cad8)" stroke-width="2.6" stroke-linecap="round"/><path d="M34 -6V-22M90 -6V-22" ${st}/>`;
+      case 'lowbar': return `<path d="M70 36H100" stroke="var(--metal, #c9cad8)" stroke-width="2.6" stroke-linecap="round"/><path d="M96 36V74" ${st}/>`;
+      case 'dipbars': return `<path d="M61 26H86" stroke="var(--metal, #c9cad8)" stroke-width="2.6" stroke-linecap="round"/><path d="M82 26V74" ${st}/>`;
+      case 'parallettes': return `<path d="M48 64H70" stroke="var(--metal, #c9cad8)" stroke-width="2.6" stroke-linecap="round"/><path d="M52 64V74M66 64V74" ${st}/>`;
       case 'seat': return `<rect x="36" y="58" width="22" height="5" rx="2" ${fl}/><path d="M47 63V74" ${st}/><path d="M100 -20V74" ${st}/>`;
-      case 'cable': case 'cablehigh': return `<path d="M104 -20V74" ${st}/><circle cx="102" cy="${prop === 'cable' ? 22 : 0}" r="2.4" fill="#4a4e66"/>`;
-      case 'wall': return `<path d="M80 -24V74" stroke="#4a4e66" stroke-width="3"/>`;
+      case 'cable': case 'cablehigh': return `<path d="M104 -20V74" ${st}/><circle cx="102" cy="${prop === 'cable' ? 22 : 0}" r="2.4" fill="var(--prop, #4a4e66)"/>`;
+      case 'wall': return `<path d="M80 -24V74" stroke="var(--prop, #4a4e66)" stroke-width="3"/>`;
       case 'wheel': return '';
-      case 'press': return `<rect x="30" y="54" width="22" height="5" rx="2" ${fl} transform="rotate(-20 41 56)"/><path d="M72 22L88 44" stroke="#c9cad8" stroke-width="3" stroke-linecap="round"/>`;
+      case 'press': return `<rect x="30" y="54" width="22" height="5" rx="2" ${fl} transform="rotate(-20 41 56)"/><path d="M72 22L88 44" stroke="var(--metal, #c9cad8)" stroke-width="3" stroke-linecap="round"/>`;
       default: return '';
     }
   }
   function loadSvg(load, F, def) {
     const w = F.a1[1], w2 = F.a2[1];
-    const plate = (p, r = 8) => `<circle cx="${f1(p[0])}" cy="${f1(p[1])}" r="${r}" fill="#1b1d2b" stroke="#c9cad8" stroke-width="2"/><circle cx="${f1(p[0])}" cy="${f1(p[1])}" r="1.6" fill="#c9cad8"/>`;
-    const db = (p) => `<rect x="${f1(p[0] - 4.5)}" y="${f1(p[1] - 2.2)}" width="9" height="4.4" rx="1.6" fill="#c9cad8"/>`;
-    const kb = (p) => `<circle cx="${f1(p[0])}" cy="${f1(p[1] + 4.2)}" r="3.6" fill="#c9cad8"/><path d="M${f1(p[0] - 2)} ${f1(p[1] + 1)}Q${f1(p[0])} ${f1(p[1] - 2.4)} ${f1(p[0] + 2)} ${f1(p[1] + 1)}" stroke="#c9cad8" stroke-width="1.4" fill="none"/>`;
+    const plate = (p, r = 8) => `<circle cx="${f1(p[0])}" cy="${f1(p[1])}" r="${r}" fill="var(--plate, #1b1d2b)" stroke="var(--metal, #c9cad8)" stroke-width="2"/><circle cx="${f1(p[0])}" cy="${f1(p[1])}" r="1.6" fill="var(--metal, #c9cad8)"/>`;
+    const db = (p) => `<rect x="${f1(p[0] - 4.5)}" y="${f1(p[1] - 2.2)}" width="9" height="4.4" rx="1.6" fill="var(--metal, #c9cad8)"/>`;
+    const kb = (p) => `<circle cx="${f1(p[0])}" cy="${f1(p[1] + 4.2)}" r="3.6" fill="var(--metal, #c9cad8)"/><path d="M${f1(p[0] - 2)} ${f1(p[1] + 1)}Q${f1(p[0])} ${f1(p[1] - 2.4)} ${f1(p[0] + 2)} ${f1(p[1] + 1)}" stroke="var(--metal, #c9cad8)" stroke-width="1.4" fill="none"/>`;
     switch (load) {
       case 'bar': return plate(w, def && def.prop === 'bench' ? 6.5 : 8);
       case 'back': { const p = add(F.S, -90 + (F.t || 0) * 0, 0); return plate([F.S[0] - 2, F.S[1] - 1]); }
@@ -211,12 +212,31 @@ const ANIM = (() => {
     // torso with optional back curve (cat-cow)
     const mid = [(F.hip[0] + F.S[0]) / 2, (F.hip[1] + F.S[1]) / 2 + F.back];
     const torso = `M${f1(F.hip[0])} ${f1(F.hip[1])}Q${f1(mid[0])} ${f1(mid[1])} ${f1(F.S[0])} ${f1(F.S[1])}`;
-    const prop = def.prop === 'wheel' ? `<circle cx="${f1(F.a1[1][0])}" cy="${f1(F.a1[1][1] + 1)}" r="4" fill="none" stroke="#c9cad8" stroke-width="2"/>` : '';
+    const prop = def.prop === 'wheel' ? `<circle cx="${f1(F.a1[1][0])}" cy="${f1(F.a1[1][1] + 1)}" r="4" fill="none" stroke="var(--metal, #c9cad8)" stroke-width="2"/>` : '';
     svg.querySelector('.fig').innerHTML =
       `<g opacity=".42"><path d="${leg(F.l2)}"/><path d="${arm(F.a2)}"/></g>` +
       `<path d="${torso}" stroke-width="6"/><path d="${leg(F.l1)}"/>` +
       `<circle cx="${f1(F.head[0])}" cy="${f1(F.head[1])}" r="${L.head}" fill="url(#ag${id})" stroke="none"/>` +
       `<path d="${arm(F.a1)}"/>`;
+    svg.querySelector('.load').innerHTML = prop + loadSvg(def.load, F, def);
+  }
+
+
+  // "solid" style: full body shapes (tapered limbs) in one calm colour; colours come from CSS variables
+  function seg(p, q, w1, w2) {
+    const dx = q[0] - p[0], dy = q[1] - p[1], d = Math.hypot(dx, dy) || 1, nx = -dy / d, ny = dx / d;
+    const a = [p[0] + nx * w1 / 2, p[1] + ny * w1 / 2], b = [q[0] + nx * w2 / 2, q[1] + ny * w2 / 2], c = [q[0] - nx * w2 / 2, q[1] - ny * w2 / 2], e = [p[0] - nx * w1 / 2, p[1] - ny * w1 / 2];
+    return `<path d="M${f1(a[0])} ${f1(a[1])}L${f1(b[0])} ${f1(b[1])}L${f1(c[0])} ${f1(c[1])}L${f1(e[0])} ${f1(e[1])}Z"/>` +
+      `<circle cx="${f1(p[0])}" cy="${f1(p[1])}" r="${f1(w1 / 2)}"/><circle cx="${f1(q[0])}" cy="${f1(q[1])}" r="${f1(w2 / 2)}"/>`;
+  }
+  function drawSolid(svg, F, def) {
+    const arm = (a) => seg(F.S, a[0], 7, 5.4) + seg(a[0], a[1], 5.4, 4.2);
+    const leg = (l) => seg(F.hip, l[0], 10, 7) + seg(l[0], l[1], 7, 5) + seg(l[1], add(l[1], 90, 4), 4.2, 3.4);
+    const neck = add(F.S, Math.atan2(F.head[0] - F.S[0], F.head[1] - F.S[1]) * 180 / Math.PI, 3);
+    svg.querySelector('.fig').innerHTML =
+      `<g fill="var(--fig-far, #6b6f7d)">${leg(F.l2)}${arm(F.a2)}</g>` +
+      `<g fill="var(--fig, #e9e7e2)">${seg(F.hip, F.S, 11, 13)}${seg(F.S, neck, 5, 5)}<circle cx="${f1(F.head[0])}" cy="${f1(F.head[1])}" r="6.2"/>${leg(F.l1)}${arm(F.a1)}</g>`;
+    const prop = def.prop === 'wheel' ? `<circle cx="${f1(F.a1[1][0])}" cy="${f1(F.a1[1][1] + 1)}" r="4" fill="none" stroke="var(--metal, #c9cad8)" stroke-width="2"/>` : '';
     svg.querySelector('.load').innerHTML = prop + loadSvg(def.load, F, def);
   }
 
@@ -231,36 +251,39 @@ const ANIM = (() => {
       const period = 2600 * (item.def.speed || 1);
       const ph = ((now + item.offset) % period) / period;
       const k = ph < 0.42 ? ease(ph / 0.42) : ph < 0.5 ? 1 : ph < 0.92 ? 1 - ease((ph - 0.5) / 0.42) : 0;
-      draw(item.svg, solve(mix(item.A, item.B, k)), item.def, item.id);
+      (item.solid ? drawSolid : draw)(item.svg, solve(mix(item.A, item.B, k)), item.def, item.id);
     }
     if (live.size) raf = requestAnimationFrame(frame);
   }
   const reduced = () => { try { return matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { return false; } };
-  function figure(ex, motionKey) {
+  function shell(svg, def, id, solid) {
+    svg.innerHTML = (solid ? '' : `<defs><linearGradient id="ag${id}" gradientUnits="userSpaceOnUse" x1="10" y1="-20" x2="110" y2="76"><stop offset="0" stop-color="#8f7cff"/><stop offset="1" stop-color="#ff5ca8"/></linearGradient></defs>`) +
+      `<path d="M-10 ${FLOOR + 1}H130" stroke="${solid ? 'var(--floor, #2a2c33)' : '#23263a'}" stroke-width="1.5"/>` + propSvg(def.prop) +
+      (solid ? `<g class="fig" stroke="none"></g>` : `<g class="fig" fill="none" stroke="url(#ag${id})" stroke-width="4.6" stroke-linecap="round" stroke-linejoin="round"></g>`) + `<g class="load"></g>`;
+  }
+  function figure(ex, motionKey, opts) {
+    opts = opts || {};
+    const solid = (opts.style || ANIM_STYLE.v) === 'solid';
     const key = motionKey || motionFor(ex);
     const def = M[key] || M.squat;
     const id = ++gid;
     const svg = document.createElementNS(NS, 'svg');
-    svg.setAttribute('viewBox', '-15 -24 150 100');
-    svg.setAttribute('class', 'anim');
+    svg.setAttribute('viewBox', solid ? '6 -22 108 98' : '-15 -24 150 100');
+    svg.setAttribute('class', 'anim' + (solid ? ' solid' : ''));
     svg.setAttribute('aria-hidden', 'true');
-    svg.innerHTML = `<defs><linearGradient id="ag${id}" gradientUnits="userSpaceOnUse" x1="10" y1="-20" x2="110" y2="76"><stop offset="0" stop-color="#8f7cff"/><stop offset="1" stop-color="#ff5ca8"/></linearGradient></defs>` +
-      `<path d="M-10 ${FLOOR + 1}H130" stroke="#23263a" stroke-width="1.5"/>` + propSvg(def.prop) +
-      `<g class="fig" fill="none" stroke="url(#ag${id})" stroke-width="4.6" stroke-linecap="round" stroke-linejoin="round"></g><g class="load"></g>`;
-    const item = { svg, def, id, A: absolutise(def.A), B: absolutise(def.B), offset: Math.random() * 400 };
-    draw(svg, solve(item.A), def, id);
+    shell(svg, def, id, solid);
+    const item = { svg, def, id, solid, A: absolutise(def.A), B: absolutise(def.B), offset: Math.random() * 400 };
+    (solid ? drawSolid : draw)(svg, solve(item.A), def, id);
     if (!reduced()) { live.add(item); if (!raf) raf = requestAnimationFrame(frame); }
     return svg;
   }
-  function still(key, k) {
-    const def = M[key]; const id = ++gid;
+  function still(key, k, opts) {
+    const def = M[key]; const id = ++gid; const solid = ((opts || {}).style || ANIM_STYLE.v) === 'solid';
     const svg = document.createElementNS(NS, 'svg'); svg.setAttribute('viewBox', '-15 -24 150 100'); svg.setAttribute('class', 'anim');
-    svg.innerHTML = `<defs><linearGradient id="ag${id}" gradientUnits="userSpaceOnUse" x1="10" y1="-20" x2="110" y2="76"><stop offset="0" stop-color="#8f7cff"/><stop offset="1" stop-color="#ff5ca8"/></linearGradient></defs>` +
-      `<path d="M-10 ${FLOOR + 1}H130" stroke="#23263a" stroke-width="1.5"/>` + propSvg(def.prop) +
-      `<g class="fig" fill="none" stroke="url(#ag${id})" stroke-width="4.6" stroke-linecap="round" stroke-linejoin="round"></g><g class="load"></g>`;
-    draw(svg, solve(mix(absolutise(def.A), absolutise(def.B), k)), def, id);
+    shell(svg, def, id, solid);
+    (solid ? drawSolid : draw)(svg, solve(mix(absolutise(def.A), absolutise(def.B), k)), def, id);
     return svg;
   }
-  return { figure, still, motionFor, MOTIONS: M, BY_ID };
+  return { figure, still, motionFor, MOTIONS: M, BY_ID, style: ANIM_STYLE };
 })();
 if (typeof module !== 'undefined') module.exports = ANIM;

@@ -1,8 +1,9 @@
 /* Training — the sports app next to Dagtracker. Generates gym / bodyweight / run sessions, logs them,
    and levels up skills. Data lives on the phone (IndexedDB + localStorage mirror). */
 'use strict';
+ANIM.style.v = 'solid'; // calm body-shape figures (v4)
 
-const APP_VERSION = '3.3.0';
+const APP_VERSION = '4.0.0';
 const SCHEMA = 1;
 const TRACKER_LS = 'daily-log-state'; // Dagtracker's data (same web address, so readable here)
 const TRACKER_INBOX = 'dagtracker-sport-inbox'; // days the tracker should mark as "sport: yes"
@@ -171,7 +172,7 @@ function setView(v) {
 function render() {
   applyStatic();
   state.trackerWeight = readTrackerWeight();
-  $('#title').textContent = view === 'workout' && state.active ? planTitle(state.active.plan) : tr({ train: 'Training', workout: 'Training', log: 'Log', skills: 'Skills', settings: 'Settings' }[view]);
+  $('#title').textContent = view === 'workout' && state.active ? planTitle(state.active.plan) : tr({ train: 'Training', workout: 'Training', log: 'Log', skills: 'Progress', settings: 'Settings' }[view]);
   $('#lvlChip').textContent = tr('Level {n}', { n: characterLevel(state) });
   if (view === 'train') renderTrain();
   else if (view === 'workout') renderWorkout();
@@ -196,21 +197,64 @@ function renderTrain() {
   if (rw) root.append(el('div', { class: 'card resume' },
     el('div', {}, el('b', {}, '📋 ' + tr('Your trainer report is ready')), el('div', { class: 'muted small' }, tr('How last week went and what to focus on'))),
     el('button', { class: 'btn primary', onclick: () => openReport(rw) }, tr('Open'))));
-  root.append(dashboard());
+  root.append(todayCard());
+  root.append(weekCard2());
+}
+function buildPlan() {
   const s = state.settings;
   fixType();
-  const typeIc = { gym: '🏋️', cali: '🤸', run: '🏃' }[s.type];
-  const typeL = { gym: s.base ? 'Base' : 'Strength', cali: 'Bodyweight', run: 'Run' }[s.type];
-  root.append(el('div', { class: 'pick' },
-    el('button', { onclick: openPickSheet }, s.place === 'home' ? '🏠 ' + tr('Home') : '📍 ' + tr('Gym')),
-    el('button', { onclick: openPickSheet }, typeIc + ' ' + tr(typeL)),
-    el('button', { onclick: openPickSheet }, '⏱ ', el('b', {}, s.minutes), ' min')));
-  root.append(el('button', { class: 'cta', onclick: makeWorkout }, el('b', {}, tr('Make my workout')), el('span', {}, `${s.minutes}:00 →`)));
-  if (s.place === 'home' && s.type !== 'run') root.append(el('p', { class: 'muted small center' }, tr('At home without equipment, pulling is done as a row under a sturdy table.')));
-  root.append(el('button', { class: 'btn wide ghost', onclick: openOtherSheet }, '＋ ' + tr('Log another sport')));
-  root.append(trainerSection());
-  const last = state.workouts[state.workouts.length - 1];
-  if (last) root.append(el('p', { class: 'muted small center' }, tr('Last workout: {what}, {when}', { what: kindLabel(last), when: relDay(last.date) })));
+  if (s.type === 'run') return generateRun(state, { minutes: s.minutes });
+  if (s.type === 'gym' && s.base) return generateFixed(state, { minutes: s.minutes });
+  return generateStrength(state, { mode: s.type === 'gym' ? 'gym' : s.place === 'home' ? 'home' : 'cali', minutes: s.minutes });
+}
+// Today: the workout you are about to do, as a plain list
+function todayCard() {
+  const s = state.settings;
+  const plan = buildPlan();
+  const title = plan.kind === 'run' ? kindLabel({ kind: 'run', run: plan.run }) : plan.fixed ? tr('Base workout') : s.type === 'gym' ? tr('Varied workout') : tr('Bodyweight');
+  const where = plan.kind === 'run' ? tr('Run') : s.place === 'home' ? tr('Home') : tr('Gym');
+  const rows = plan.kind === 'run'
+    ? [el('div', { class: 'ex-row' }, el('span', {}, runSummary(plan)), el('span', {}, ''))]
+    : plan.blocks.flatMap((bl) => bl.items).map((it) => {
+      const ex = EX_BY_ID[it.ex];
+      const r = parseReps(ex.x);
+      const sets = `${it.sets.length}×${it.target}${r.unit === 's' ? ' s' : ''}`;
+      return el('div', { class: 'ex-row' }, el('span', {}, exName(ex)), el('span', {}, it.kg ? `${fmtKg(it.kg)} kg · ${sets}` : sets));
+    });
+  return el('div', { class: 'card today' },
+    el('div', { class: 'lbl' }, tr('Today')),
+    el('div', { class: 'today-head' }, el('b', {}, title), el('span', {}, `${plan.minutes} min · ${where}`)),
+    plan.light ? el('p', { class: 'muted small' }, tr('Lighter week: fewer sets, no weight jumps.')) : null,
+    el('div', { class: 'ex-list' }, rows),
+    el('button', { class: 'btn primary wide big go', onclick: makeWorkout }, tr('Start workout')),
+    el('button', { class: 'linkbtn', onclick: openPickSheet }, tr('Other time or exercises? Tap here')),
+    el('button', { class: 'linkbtn', onclick: openOtherSheet }, tr('Log another sport')));
+}
+function runSummary(plan) {
+  const runs = plan.run.segments.filter((x) => x.k !== 'walk');
+  const runMin = Math.round(runs.reduce((a, x) => a + x.s, 0) / 60);
+  return tr('{n} min running in total', { n: runMin });
+}
+// This week: which days you trained, how far the goal is, your latest record
+function weekCard2() {
+  const st = streak(state, new Date());
+  const w = st.thisWeek, g = state.settings.goals;
+  const start = weekStart(new Date());
+  const days = [];
+  for (let i = 0; i < 7; i++) {
+    const d = new Date(start); d.setDate(d.getDate() + i);
+    const k = dayKey(d);
+    const did = state.workouts.some((x) => x.date === k);
+    days.push(el('div', {}, el('i', { class: did ? 'on' : k === todayKey() ? 'today' : '' }, did ? '✓' : ''), ['M', 'D', 'W', 'D', 'V', 'Z', 'Z'][i]));
+  }
+  const goal = g.strength + g.runs, done = Math.min(goal, Math.min(w.strength, g.strength) + Math.min(w.runs, g.runs));
+  let rec = null;
+  for (const x of [...state.workouts].reverse()) { const e = (x.events || []).find((y) => y.k === 'pr'); if (e) { rec = e; break; } }
+  return el('div', { class: 'card' },
+    el('div', { class: 'week-head' }, el('span', { class: 'lbl' }, tr('This week')), el('span', { class: 'muted small' }, tr('{n} of {m} done', { n: done, m: goal }))),
+    el('div', { class: 'days7' }, days),
+    st.weeks ? el('div', { class: 'kv' }, el('span', { class: 'muted' }, tr('Week goal reached')), el('span', {}, tr('{n} weeks in a row', { n: st.weeks }))) : null,
+    rec ? el('div', { class: 'kv' }, el('span', { class: 'muted' }, tr('Latest record')), el('span', {}, `${exName(EX_BY_ID[rec.ex])} ${rec.kg ? fmtKg(rec.kg) + ' kg' : rec.reps ? '× ' + rec.reps : ''}`)) : null);
 }
 function relDay(k) {
   const d = daysBetween(k, new Date());
@@ -380,10 +424,7 @@ function openReport(wk) {
 function makeWorkout() {
   const s = state.settings;
   if (s.type === 'gym' && !s.startWeightsAsked) return openStartWeights(makeWorkout);
-  let plan;
-  if (s.type === 'run') plan = generateRun(state, { minutes: s.minutes });
-  else if (s.type === 'gym' && s.base) plan = generateFixed(state, { minutes: s.minutes });
-  else plan = generateStrength(state, { mode: s.type === 'gym' ? 'gym' : s.place === 'home' ? 'home' : 'cali', minutes: s.minutes });
+  const plan = buildPlan();
   state.active = { id: uid(), plan, created: new Date().toISOString(), started: null, rest: null, run: null };
   save(); setView('workout');
 }
@@ -631,17 +672,15 @@ function showSummary(w) {
     if (e.k === 'pr') return el('li', { class: 'ev' }, '⭐ ', tr('New record: {ex}', { ex: exName(EX_BY_ID[e.ex]) }) + (e.kg ? ` (${fmtKg(e.kg)} kg)` : e.reps ? ` (${e.reps})` : ''));
     if (e.k === 'first') return el('li', { class: 'ev' }, '✨ ', tr('First time: {ex}', { ex: exName(EX_BY_ID[e.ex]) }));
     if (e.k === 'runlevel') return el('li', { class: 'ev big' }, '🏃 ', tr('Running level {n} unlocked!', { n: e.to }));
-    if (e.k === 'rank') return el('li', { class: 'ev big gold' }, e.icon + ' ', tr('New rank: {rank}!', { rank: tr(e.name) }));
+    if (e.k === 'rank') return null;
     if (e.k === 'heavier') return el('li', { class: 'ev up' }, '⬆ ', tr('{ex}: next time {kg} kg', { ex: exName(EX_BY_ID[e.ex]), kg: fmtKg(e.kg) }));
     if (e.k === 'lighter') return el('li', { class: 'ev' }, '↓ ', tr('{ex}: next time {kg} kg', { ex: exName(EX_BY_ID[e.ex]), kg: fmtKg(e.kg) }));
     return null;
   }).filter(Boolean);
   const wk = weekResult(state, weekKey(w.date));
-  const badges = (w.badges || []).map((id) => BADGES.find((b) => b.id === id)).filter(Boolean);
-  const big = list.some((e) => ['levelup', 'mastered', 'rank', 'runlevel'].includes(e.k)) || badges.length;
+  const badges = [];
   openSheet(el('div', { class: 'summary' },
-    burst(big),
-    el('h3', { class: 'sum-title' }, big ? tr('Huge!') : tr('Well done!')),
+    el('h3', { class: 'sum-title' }, tr('Workout done')),
     el('div', { class: 'sum-stats' },
       el('div', {}, el('b', {}, w.minutes), el('small', {}, tr('minutes'))),
       w.volume ? el('div', {}, el('b', {}, w.volume.toLocaleString(LOC())), el('small', {}, tr('kg lifted'))) : null,
@@ -813,15 +852,33 @@ function openLogItem(w) {
 /* ---------- Skills ---------- */
 function renderSkills() {
   const root = $('#view-skills'); root.innerHTML = '';
-  const lvl = characterLevel(state), rk = rankFor(lvl);
-  root.append(el('div', { class: 'card hero' },
-    el('div', { class: 'hero-n' }, lvl),
-    el('div', {}, el('b', {}, `${rk.icon} ${tr(rk.name)}`), el('p', { class: 'muted small' }, tr('Character level: the sum of all your skill levels. A level goes up when you pass its test in a workout.')),
-      rk.next ? el('p', { class: 'small' }, tr('{n} levels to {rank}', { n: rk.next.at - lvl, rank: `${rk.next.icon} ${tr(rk.next.name)}` })) : null)));
-  const got = state.badges || {};
-  root.append(el('h2', { class: 'sec' }, tr('Badges'), el('span', { class: 'muted small' }, ` ${Object.keys(got).length}/${BADGES.length}`)));
-  root.append(el('div', { class: 'badges' }, BADGES.map((b) => el('button', { class: 'badge' + (got[b.id] ? ' got' : ''), onclick: () => toast(got[b.id] ? `${tr(b.name)} · ${fmtDate(got[b.id])}` : tr(b.need)) },
-    el('span', { class: 'b-ic' }, got[b.id] ? b.icon : '🔒'), el('b', {}, tr(b.name))))));
+  const wk = weekKey(new Date());
+  const ws = state.workouts.filter((w) => weekKey(w.date) === wk);
+  const vol = weekVolume(state, new Date());
+  root.append(el('div', { class: 'card' },
+    el('div', { class: 'lbl' }, tr('This week')),
+    el('div', { class: 'kv' }, el('span', { class: 'muted' }, tr('Workouts')), el('span', {}, String(ws.length))),
+    el('div', { class: 'kv' }, el('span', { class: 'muted' }, tr('Minutes')), el('span', {}, `${ws.reduce((a, w) => a + (w.minutes || 0), 0)} / 150`)),
+    el('div', { class: 'kv' }, el('span', { class: 'muted' }, tr('kg lifted')), el('span', {}, vol.toLocaleString(LOC())))));
+  // personal records for the base lifts (and anything else trained)
+  const best = {};
+  for (const w of state.workouts) for (const it of w.items || []) for (const x of it.sets) if (x.done && Number(x.kg) > 0) {
+    const b0 = best[it.ex]; if (!b0 || x.kg > b0.kg || (x.kg === b0.kg && x.reps > b0.reps)) best[it.ex] = { kg: Number(x.kg), reps: x.reps, date: w.date };
+  }
+  const order = BASE.flatMap((bl) => bl.slots.map((sl) => sl.id)).filter(Boolean);
+  const ids = [...order.filter((id) => best[id]), ...Object.keys(best).filter((id) => !order.includes(id))].slice(0, 10);
+  root.append(el('div', { class: 'card' },
+    el('div', { class: 'lbl' }, tr('Records')),
+    ids.length ? ids.map((id) => el('div', { class: 'kv' }, el('span', {}, exName(EX_BY_ID[id])), el('span', {}, `${fmtKg(best[id].kg)} kg × ${best[id].reps}`)))
+      : el('p', { class: 'muted small' }, tr('Your best sets show up here after your first workout.'))));
+  root.append(el('div', { class: 'card' }, trainerSection()));
+  root.append(el('div', { class: 'card' },
+    el('div', { class: 'rec-h' }, el('span', {}, tr('Recovery')), el('small', {}, tr('100 = fully rested'))),
+    recovery(state, new Date()).map((r) => el('div', { class: 'rec' }, el('span', {}, tr(r.name)),
+      el('div', { class: 'rec-bar' }, el('div', { class: r.pct >= 80 ? 'ok' : r.pct >= 50 ? 'mid' : 'low', style: `width:${Math.max(3, r.pct)}%` })),
+      el('span', { class: 'rec-n' }, String(r.pct))))));
+  root.append(el('h2', { class: 'sec' }, tr('Exercise levels')));
+  root.append(el('p', { class: 'muted small' }, tr('When you pass a test in a workout, the next workout uses the harder version.')));
   const sec = (title, ladders, mode) => {
     root.append(el('h2', { class: 'sec' }, title));
     for (const l of ladders) root.append(ladderCard(l, mode));
@@ -837,18 +894,6 @@ function renderSkills() {
     el('div', { class: 'card-head' }, el('h2', {}, tr('Running')), el('span', { class: 'lv' }, tr('level {n} of {m}', { n: rl, m: 4 }))),
     dots(rl, 4),
     el('div', { class: 'cur' }, photo(runSteps[rl - 1], 'sm'), el('div', {}, el('b', {}, exName(runSteps[rl - 1])), runNext ? el('small', {}, tr('Next: {t}', { t: runNext })) : el('small', {}, tr('Top level reached'))))));
-  // weight tiers
-  root.append(el('h2', { class: 'sec' }, tr('Weight tiers')));
-  const bw = bodyweight(state);
-  const tc = el('div', { class: 'card' });
-  if (!bw) tc.append(el('p', { class: 'muted small' }, tr('Fill in your weight (in Dagtracker or Settings) to see your tiers.')));
-  else tc.append(el('p', { class: 'muted small tl' }, tr('Based on your bodyweight of {kg} kg and your best set of 5+ reps.', { kg: fmtKg(bw) })));
-  for (const t of TIERS) {
-    const r = tierFor(state, t);
-    tc.append(el('div', { class: 'tier' }, el('b', {}, tr(t.name)), dots(r.level, t.at.length, true),
-      el('small', {}, r.next ? tr('next: {kg} kg', { kg: fmtKg(r.next) }) : bw ? tr('all tiers!') : '')));
-  }
-  root.append(tc);
 }
 function dots(n, max, small) {
   return el('div', { class: 'dots' + (small ? ' sm' : '') }, Array.from({ length: max }, (_, i) => el('span', { class: i < n ? 'on' : '' })));
