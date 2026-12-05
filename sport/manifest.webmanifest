@@ -2,7 +2,7 @@
   "id": "./",
   "name": "Training",
   "short_name": "Training",
-  "description": "Trainingen voor de tijd die je hebt: gym, lichaamsgewicht of hardlopen, met skills die levelen.",
+  "description": "Trainingen voor de tijd die je hebt: gym, lichaamsgewicht of hardlopen, met gewichten die meegroeien.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

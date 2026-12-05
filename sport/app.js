@@ -3,7 +3,7 @@
 'use strict';
 ANIM.style.v = 'solid'; // calm body-shape figures (v4)
 
-const APP_VERSION = '4.0.0';
+const APP_VERSION = '4.0.1';
 const SCHEMA = 1;
 const TRACKER_LS = 'daily-log-state'; // Dagtracker's data (same web address, so readable here)
 const TRACKER_INBOX = 'dagtracker-sport-inbox'; // days the tracker should mark as "sport: yes"
