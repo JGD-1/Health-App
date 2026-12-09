@@ -785,3 +785,18 @@ h2 { font-family: "Inter", sans-serif; text-transform: none; letter-spacing: -.0
 .rec-bar .low { background: #cf8a5f; }
 .today-head { gap: 10px; } .today-head span { white-space: nowrap; }
 .ph.big.fig { max-height: 240px; margin-left: auto; margin-right: auto; }
+
+/* v4.1: straight sets, compact set rows that fit small phones, cues + video link, add/remove set */
+.setrow { display: grid; grid-template-columns: 16px minmax(0, 1.25fr) minmax(0, 1fr) 40px; gap: 6px; }
+.setrow:has(.hold) { grid-template-columns: 16px minmax(0, 1.25fr) minmax(0, 1fr) 34px 40px; }
+.setrow .sn { width: auto; }
+.stepper button { width: 28px; height: 44px; font-size: 1.15rem; }
+.stepper label { gap: 2px; }
+.stepper input { max-width: none; font-size: 1.05rem; }
+.stepper small { font-size: .66rem; }
+.tick { width: 40px; height: 40px; }
+.cue { font-size: .85rem; color: var(--muted); line-height: 1.45; margin: 8px 0 0; }
+.vid { color: var(--accent); font-weight: 600; text-decoration: none; white-space: nowrap; }
+.setbtns { display: flex; flex-wrap: wrap; gap: 14px; margin-top: 8px; }
+.setbtns button { border: 0; background: none; color: var(--accent); font: 600 .85rem "Inter", sans-serif; padding: 4px 0; cursor: pointer; }
+.setbtns .heavy { color: var(--muted); margin-top: 0; }

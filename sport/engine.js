@@ -838,35 +838,33 @@ function trainerReport(state, wk) {
    Squat, deadlift, bench press, pull-up, overhead press, kettlebell swing (swings last and moderate: deadlift is also a hinge).
    The lifts stay the same so the weights can go up every session; a swap in the workout only changes that one day. */
 const BASE = [
-  { kind: 'main', slots: [{ id: 'EX001', alts: ['EX002', 'EX003', 'EX004'] }] },
-  { kind: 'main', sets: 2, slots: [{ id: 'EX008', alts: ['EX009', 'EX010'] }] },
-  { kind: 'superset', slots: [{ id: 'EX013', alts: ['EX014', 'EX015', 'EX016'] }, { id: 'EX027', alts: ['EX026', 'EX025', 'EX064'] }] },
-  { kind: 'superset', slots: [{ id: 'EX018', alts: ['EX019', 'EX042'] }, { id: 'EX038', alts: ['EX011', 'EX010'] }] },
+  { id: 'EX001', rest: 150, alts: ['EX002', 'EX003', 'EX004'] },
+  { id: 'EX008', rest: 150, alts: ['EX009', 'EX010'] },
+  { id: 'EX013', rest: 150, alts: ['EX014', 'EX015', 'EX016'] },
+  { id: 'EX027', rest: 120, alts: ['EX026', 'EX025', 'EX064'] },
+  { id: 'EX018', rest: 150, alts: ['EX019', 'EX042'] },
+  { id: 'EX038', rest: 60, alts: ['EX011', 'EX010'] },
 ];
+// Straight sets (no supersets, Guido 2026-12-09): one exercise at a time, 3 sets each.
+// The time you pick sets the rest between sets; only 15–20 min drops to 2 sets, because 18 sets don't fit.
 function generateFixed(state, opts) {
   const minutes = opts.minutes, today = opts.today || new Date();
   const lw = lightWeek(state, today), light = lw.active;
-  const sets = minutes <= 20 || light ? 2 : 3;
-  const blocks = [];
-  BASE.forEach((b, bi) => {
-    const items = b.slots.map((slot, si) => {
-      const ex = slot.id ? EX_BY_ID[slot.id] : exerciseFor(state, slot.ladder, 'gym');
-      if (!ex) return null;
-      const n = b.kind === 'main' ? (light ? 2 : b.sets || 3) : sets;
-      const it = prescribe(state, ex, n, b.kind === 'main' ? 'main' : 'superset', light);
-      it.alts = [...new Set([ex.id, slot.id, ...slot.alts].filter(Boolean))];
-      return it;
-    }).filter(Boolean);
-    if (items.length) blocks.push({ kind: b.kind, patterns: [...new Set(items.map((it) => EX_BY_ID[it.ex].p))], items });
+  const sets = light || minutes <= 20 ? 2 : 3;
+  const blocks = BASE.map((slot) => {
+    const ex = EX_BY_ID[slot.id];
+    const it = prescribe(state, ex, sets, 'main', light);
+    it.rest = slot.rest; it.baseRest = slot.rest;
+    it.alts = [slot.id, ...slot.alts];
+    return { kind: 'single', patterns: [ex.p], items: [it] };
   });
-  const plan = { kind: 'gym', place: 'gym', mode: 'gym', minutes, warmup: null, blocks, light, lightReason: light ? lw.reason : null, fixed: true,
-    cardio: minutes >= 60 ? { minutes: 10, what: 'bike' } : null };
-  fitToTime(state, plan, 'gym');
-  // deadlift and swings stay moderate (both load the lower back): max 3 sets
-  for (const b of plan.blocks) for (const it of b.items) if (['EX008', 'EX038'].includes(it.ex)) while (it.sets.length > 3) it.sets.pop();
-  if (plan.cardio) plan.cardio.minutes = Math.min(20, Math.max(plan.cardio.minutes, minutes - estimate(plan) + plan.cardio.minutes)); // trims sets down to 2 each; adds a core finisher or sets when there is time left
-  // still too long (15–20 min): keep the base, one working set fewer on the big lifts first
-  for (const b of plan.blocks) if (estimate(plan) > minutes + 2 && b.kind === 'main' && b.items[0].sets.length > 1) b.items[0].sets.pop();
+  const plan = { kind: 'gym', place: 'gym', mode: 'gym', minutes, warmup: null, blocks, light, lightReason: light ? lw.reason : null, fixed: true, cardio: null, short: sets < 3 && !light };
+  // fit the rest times to the time available: never below 60 s for the big lifts, 45 s for swings
+  let f = 1.2;
+  const apply = () => { for (const b of blocks) for (const it of b.items) it.rest = Math.max(it.baseRest === 60 ? 45 : 60, Math.min(180, Math.round(it.baseRest * f / 30) * 30)); };
+  apply();
+  while (estimate(plan) > minutes && f > 0.3) { f -= 0.05; apply(); }
+  if (minutes >= 60 && minutes - estimate(plan) >= 8) plan.cardio = { minutes: Math.min(20, minutes - estimate(plan)), what: 'bike' };
   plan.estimate = estimate(plan);
   return plan;
 }

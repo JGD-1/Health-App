@@ -3,7 +3,7 @@
 'use strict';
 ANIM.style.v = 'solid'; // calm body-shape figures (v4)
 
-const APP_VERSION = '4.0.1';
+const APP_VERSION = '4.1.0';
 const SCHEMA = 1;
 const TRACKER_LS = 'daily-log-state'; // Dagtracker's data (same web address, so readable here)
 const TRACKER_INBOX = 'dagtracker-sport-inbox'; // days the tracker should mark as "sport: yes"
@@ -107,6 +107,8 @@ const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 
 function fmtDate(k, opts) { return parseDay(k).toLocaleDateString(LOC(), opts || { weekday: 'short', day: 'numeric', month: 'short' }); }
 function exName(ex) { return lang() === 'nl' ? ex.nl : ex.en; }
 function exCue(ex) { return lang() === 'nl' ? ex.cnl : ex.cen; }
+// A technique video search for the exercise (English name finds the best videos)
+function videoUrl(ex) { return 'https://www.youtube.com/results?search_query=' + encodeURIComponent(ex.en + ' proper form'); }
 function ladderName(l) { return tr(l); }
 function vibrate(p) { try { if (navigator.vibrate) navigator.vibrate(p); } catch (e) { /* ignore */ } }
 let audioCtx = null;
@@ -467,6 +469,7 @@ function renderWorkout() {
     el('div', {}, el('b', {}, planTitle(p)), el('div', { class: 'muted small' }, tr('About {n} min', { n: p.estimate }) + (a.started ? ' · ' + tr('started {t}', { t: new Date(a.started).toLocaleTimeString(LOC(), { hour: '2-digit', minute: '2-digit' }) }) : ''))),
     a.started ? el('div', { class: 'clock', id: 'clock' }, '0:00') : el('button', { class: 'btn primary', onclick: () => { a.started = new Date().toISOString(); save(); keepAwake(true); render(); } }, tr('Start'))));
   if (p.light) root.append(el('p', { class: 'note' }, '🌙 ' + lightText(p.lightReason)));
+  if (p.short) root.append(el('p', { class: 'note' }, tr('Short session: 2 sets per exercise. Choose 30 minutes or more for 3 sets.')));
   p.blocks.forEach((b, bi) => root.append(blockCard(a, b, bi)));
   if (p.cardio) root.append(el('div', { class: 'card' }, el('div', { class: 'card-head' }, el('h2', {}, tr('Cardio')), el('span', { class: 'muted' }, `${p.cardio.minutes} min`)),
     el('p', { class: 'small' }, p.cardio.what === 'walk' ? tr('Brisk walk or easy jog. You should still be able to talk.') : tr('Bike, rower or treadmill at an easy, steady pace.'))));
@@ -494,16 +497,16 @@ function restBar(a) {
     el('button', { onclick: () => { a.rest.until += 15000; a.rest.total += 15; save(); } }, '+15 s'),
     el('button', { onclick: () => { a.rest = null; save(); $('#restBar').remove(); } }, tr('Skip')));
 }
-const BLOCK_TITLE = { main: 'Main lift', superset: 'Superset', accessory: 'Extra superset', core: 'Core finisher' };
+const BLOCK_TITLE = { single: 'Exercise', main: 'Main lift', superset: 'Superset', accessory: 'Extra superset', core: 'Core finisher' };
 function blockCard(a, b, bi) {
   let n = 0; for (let i = 0; i < bi; i++) if (['superset', 'accessory'].includes(a.plan.blocks[i].kind)) n++;
   const letter = String.fromCharCode(65 + bi);
-  const title = b.kind === 'superset' || b.kind === 'accessory' ? `${tr(BLOCK_TITLE[b.kind])} ${letter}` : tr(BLOCK_TITLE[b.kind]);
-  const sub = b.items.length > 1 ? tr('Alternate the two, {s} s rest after each round', { s: b.items[0].rest }) : tr('{s} s rest between sets', { s: b.items[0].rest });
+  const title = b.kind === 'single' ? `${tr('Exercise')} ${bi + 1} ${tr('of')} ${a.plan.blocks.length}` : b.kind === 'superset' || b.kind === 'accessory' ? `${tr(BLOCK_TITLE[b.kind])} ${letter}` : tr(BLOCK_TITLE[b.kind]);
+  const sub = b.items.length > 1 ? tr('Alternate the two, {s} s rest after each round', { s: b.items[0].rest }) : tr('{t} rest between sets', { t: mmss(b.items[0].rest) });
   return el('div', { class: 'card block' },
     el('div', { class: 'card-head' }, el('h2', {}, title), el('span', { class: 'muted' }, `${b.items[0].sets.length} ×`)),
     el('p', { class: 'muted small tl' }, sub),
-    b.items.map((it, ii) => itemView(a, b, it, `${letter}${b.items.length > 1 ? ii + 1 : ''}`, bi, ii)));
+    b.items.map((it, ii) => itemView(a, b, it, b.kind === 'single' ? null : `${letter}${b.items.length > 1 ? ii + 1 : ''}`, bi, ii)));
 }
 function itemView(a, b, it, label, bi, ii) {
   const ex = EX_BY_ID[it.ex];
@@ -524,13 +527,17 @@ function itemView(a, b, it, label, bi, ii) {
     el('button', { class: 'item-top', onclick: () => openExercise(ex, it, bi, ii) },
       photo(ex),
       el('div', { class: 'item-txt' },
-        el('span', { class: 'tag' }, label),
+        label ? el('span', { class: 'tag' }, label) : null,
         el('b', {}, exName(ex)),
         el('span', { class: 'rx' }, `${it.sets.length} × ${repsText(ex, it)}${it.kg ? ` · ${fmtKg(it.kg)} kg` : ''}`),
         ex.l ? el('span', { class: 'muted small' }, `${ladderName(ex.l)} · ${tr('level {n}', { n: ex.lv })}`) : null)),
+    el('p', { class: 'cue' }, exCue(ex), ' ', el('a', { class: 'vid', href: videoUrl(ex), target: '_blank', rel: 'noopener' }, tr('Watch how') + ' ↗')),
     note ? el('p', { class: 'note' + (it.note === 'up' && !it.tooHeavy ? ' up' : '') }, note) : null,
     el('div', { class: 'sets' }, rows),
-    ex.w && !allDone ? el('button', { class: 'heavy', onclick: () => tooHeavy(ex, it) }, '↓ ' + tr('Too heavy')) : null,
+    el('div', { class: 'setbtns' },
+      el('button', { onclick: () => { const last = it.sets[it.sets.length - 1]; it.sets.push({ reps: last ? last.reps : it.target, kg: last ? last.kg : it.kg, done: false }); save(); renderKeepScroll(); } }, '＋ ' + tr('Set')),
+      it.sets.length > 1 && !it.sets[it.sets.length - 1].done ? el('button', { onclick: () => { it.sets.pop(); save(); renderKeepScroll(); } }, '− ' + tr('Set')) : null,
+      ex.w && !allDone ? el('button', { class: 'heavy', onclick: () => tooHeavy(ex, it) }, '↓ ' + tr('Too heavy')) : null),
     allDone ? rirRow(it) : null);
 }
 // "I can't make it": 10% lighter for the sets still to do; next workout starts there.
@@ -865,7 +872,7 @@ function renderSkills() {
   for (const w of state.workouts) for (const it of w.items || []) for (const x of it.sets) if (x.done && Number(x.kg) > 0) {
     const b0 = best[it.ex]; if (!b0 || x.kg > b0.kg || (x.kg === b0.kg && x.reps > b0.reps)) best[it.ex] = { kg: Number(x.kg), reps: x.reps, date: w.date };
   }
-  const order = BASE.flatMap((bl) => bl.slots.map((sl) => sl.id)).filter(Boolean);
+  const order = BASE.map((sl) => sl.id);
   const ids = [...order.filter((id) => best[id]), ...Object.keys(best).filter((id) => !order.includes(id))].slice(0, 10);
   root.append(el('div', { class: 'card' },
     el('div', { class: 'lbl' }, tr('Records')),
