@@ -3,7 +3,7 @@
 'use strict';
 ANIM.style.v = 'solid'; // calm body-shape figures (v4)
 
-const APP_VERSION = '4.1.0';
+const APP_VERSION = '5.0.0';
 const SCHEMA = 1;
 const TRACKER_LS = 'daily-log-state'; // Dagtracker's data (same web address, so readable here)
 const TRACKER_INBOX = 'dagtracker-sport-inbox'; // days the tracker should mark as "sport: yes"
@@ -221,7 +221,7 @@ function todayCard() {
       const ex = EX_BY_ID[it.ex];
       const r = parseReps(ex.x);
       const sets = `${it.sets.length}×${it.target}${r.unit === 's' ? ' s' : ''}`;
-      return el('div', { class: 'ex-row' }, el('span', {}, exName(ex)), el('span', {}, it.kg ? `${fmtKg(it.kg)} kg · ${sets}` : sets));
+      return el('div', { class: 'ex-row' }, el('span', {}, exName(ex)), el('span', {}, it.kg ? `${fmtKg(it.kg)} kg · ${sets}` : sets, it.note === 'up' ? el('em', { class: 'upa' }, ' ↑') : null));
     });
   return el('div', { class: 'card today' },
     el('div', { class: 'lbl' }, tr('Today')),
@@ -427,6 +427,8 @@ function makeWorkout() {
   const s = state.settings;
   if (s.type === 'gym' && !s.startWeightsAsked) return openStartWeights(makeWorkout);
   const plan = buildPlan();
+  const rs = s.rest || {};
+  if (plan.blocks) for (const bl of plan.blocks) for (const it of bl.items) if (rs[it.ex]) it.rest = rs[it.ex];
   state.active = { id: uid(), plan, created: new Date().toISOString(), started: null, rest: null, run: null };
   save(); setView('workout');
 }
@@ -456,8 +458,28 @@ function openStartWeights(then) {
       el('button', { class: 'btn primary', onclick: () => done(true) }, tr('Save')))));
 }
 
-/* ---------- Workout (preview + doing it) ---------- */
+/* ---------- Workout (v5: one open exercise, table with "previous", number pad, plates) ---------- */
 let tick = null;
+function planItems(p) { return p.blocks.flatMap((b, bi) => b.items.map((it, ii) => ({ b, bi, it, ii }))); }
+function setsDone(it) { return it.sets.every((s) => s.done); }
+function liveTotals(p) {
+  let sets = 0, done = 0, kg = 0;
+  for (const { it } of planItems(p)) for (const s of it.sets) { sets++; if (s.done) { done++; kg += (Number(s.kg) || 0) * (Number(s.reps) || 0); } }
+  return { sets, done, kg: Math.round(kg) };
+}
+function openIndex(a) {
+  const xs = planItems(a.plan);
+  if (a.open != null && a.open >= 0 && a.open < xs.length) return a.open;
+  const i = xs.findIndex((x) => !setsDone(x.it));
+  return i < 0 ? xs.length - 1 : i;
+}
+function advance(a) {
+  const xs = planItems(a.plan);
+  const cur = openIndex(a);
+  let i = xs.findIndex((x, k) => k > cur && !setsDone(x.it));
+  if (i < 0) i = xs.findIndex((x) => !setsDone(x.it));
+  if (i >= 0) a.open = i;
+}
 function renderWorkout() {
   const root = $('#view-workout'); root.innerHTML = '';
   const a = state.active;
@@ -465,18 +487,33 @@ function renderWorkout() {
   clearInterval(tick); tick = null;
   if (a.plan.kind === 'run') return renderRun(root, a);
   const p = a.plan;
-  root.append(el('div', { class: 'card plan-head' },
-    el('div', {}, el('b', {}, planTitle(p)), el('div', { class: 'muted small' }, tr('About {n} min', { n: p.estimate }) + (a.started ? ' · ' + tr('started {t}', { t: new Date(a.started).toLocaleTimeString(LOC(), { hour: '2-digit', minute: '2-digit' }) }) : ''))),
-    a.started ? el('div', { class: 'clock', id: 'clock' }, '0:00') : el('button', { class: 'btn primary', onclick: () => { a.started = new Date().toISOString(); save(); keepAwake(true); render(); } }, tr('Start'))));
+  const t = liveTotals(p);
+  root.append(el('div', { class: 'wk-head' },
+    el('div', { class: 'wk-stats' },
+      el('div', {}, tr('Time'), el('b', { id: 'clock' }, a.started ? '0:00' : '–')),
+      el('div', {}, tr('Sets'), el('b', {}, `${t.done}/${t.sets}`)),
+      el('div', {}, tr('Kilo'), el('b', {}, t.kg.toLocaleString(LOC())))),
+    el('div', { class: 'wk-prog' }, el('i', { style: `width:${t.sets ? Math.round(100 * t.done / t.sets) : 0}%` })),
+    a.started ? null : el('button', { class: 'btn primary wide big', onclick: () => { a.started = new Date().toISOString(); save(); keepAwake(true); render(); } }, tr('Start'))));
   if (p.light) root.append(el('p', { class: 'note' }, '🌙 ' + lightText(p.lightReason)));
   if (p.short) root.append(el('p', { class: 'note' }, tr('Short session: 2 sets per exercise. Choose 30 minutes or more for 3 sets.')));
-  p.blocks.forEach((b, bi) => root.append(blockCard(a, b, bi)));
+  const open = openIndex(a);
+  const list = el('div', { class: 'xlist' });
+  planItems(p).forEach((x, k) => list.append(k === open ? itemView(a, x.b, x.it, null, x.bi, x.ii, k) : miniRow(a, x, k)));
+  root.append(list);
   if (p.cardio) root.append(el('div', { class: 'card' }, el('div', { class: 'card-head' }, el('h2', {}, tr('Cardio')), el('span', { class: 'muted' }, `${p.cardio.minutes} min`)),
     el('p', { class: 'small' }, p.cardio.what === 'walk' ? tr('Brisk walk or easy jog. You should still be able to talk.') : tr('Bike, rower or treadmill at an easy, steady pace.'))));
   root.append(el('button', { class: 'btn primary wide big', onclick: openFinishSheet }, tr('Finish workout')));
   root.append(el('button', { class: 'btn wide ghost', onclick: openDiscardSheet }, tr('Stop without saving')));
   if (a.rest) root.append(restBar(a));
   startClock(a);
+}
+function miniRow(a, x, k) {
+  const ex = EX_BY_ID[x.it.ex], it = x.it, done = setsDone(it);
+  const up = it.note === 'up' && !it.tooHeavy;
+  return el('button', { class: 'xrow' + (done ? ' done' : ''), onclick: () => { a.open = k; save(); renderKeepScroll(); } },
+    el('span', { class: 'xn' }, k + 1), el('span', { class: 'xname' }, exName(ex)),
+    el('small', {}, `${it.sets.length} × ${it.kg ? fmtKg(it.kg) + ' kg' : repsText(ex, it)}`, up ? el('em', { class: 'upa' }, ' ↑') : null));
 }
 function startClock(a) {
   const upd = () => {
@@ -497,48 +534,77 @@ function restBar(a) {
     el('button', { onclick: () => { a.rest.until += 15000; a.rest.total += 15; save(); } }, '+15 s'),
     el('button', { onclick: () => { a.rest = null; save(); $('#restBar').remove(); } }, tr('Skip')));
 }
-const BLOCK_TITLE = { single: 'Exercise', main: 'Main lift', superset: 'Superset', accessory: 'Extra superset', core: 'Core finisher' };
-function blockCard(a, b, bi) {
-  let n = 0; for (let i = 0; i < bi; i++) if (['superset', 'accessory'].includes(a.plan.blocks[i].kind)) n++;
-  const letter = String.fromCharCode(65 + bi);
-  const title = b.kind === 'single' ? `${tr('Exercise')} ${bi + 1} ${tr('of')} ${a.plan.blocks.length}` : b.kind === 'superset' || b.kind === 'accessory' ? `${tr(BLOCK_TITLE[b.kind])} ${letter}` : tr(BLOCK_TITLE[b.kind]);
-  const sub = b.items.length > 1 ? tr('Alternate the two, {s} s rest after each round', { s: b.items[0].rest }) : tr('{t} rest between sets', { t: mmss(b.items[0].rest) });
-  return el('div', { class: 'card block' },
-    el('div', { class: 'card-head' }, el('h2', {}, title), el('span', { class: 'muted' }, `${b.items[0].sets.length} ×`)),
-    el('p', { class: 'muted small tl' }, sub),
-    b.items.map((it, ii) => itemView(a, b, it, b.kind === 'single' ? null : `${letter}${b.items.length > 1 ? ii + 1 : ''}`, bi, ii)));
+// "3 × 10" when all equal, else "10 · 10 · 9"
+function repsList(sets) {
+  const r = sets.map((s) => s.reps);
+  return r.every((x) => x === r[0]) ? `${r.length} × ${r[0]}` : r.join(' · ');
 }
-function itemView(a, b, it, label, bi, ii) {
+function rangeText(ex) {
+  const r = parseReps(ex.x);
+  return (r.lo === r.hi ? `${r.lo}` : `${r.lo}–${r.hi}`) + (r.unit === 's' ? ' s' : ' ' + tr('reps'));
+}
+function itemView(a, b, it, label, bi, ii, k) {
   const ex = EX_BY_ID[it.ex];
   const r = parseReps(ex.x);
   const timed = r.unit === 's';
-  const note = it.tooHeavy ? tr('Lowered. Next time you start at this weight.') : { up: tr('Heavier than last time 💪'), deload: tr('A bit lighter to reset, then build up again'), first: tr('First time: pick a weight you could lift 2–3 more times'), estimate: tr('Suggested weight. Too heavy? Tap “Too heavy”.'), lighter: tr('Lighter after last time, build up from here'), top: tr('Top of the range: try the level-up test'), reset: tr('Stuck for 3 sessions: 10% lighter with more reps, then build back up'), light: tr('Lighter week: same weight, fewer sets, stop well before failure') }[it.note];
-  const rows = it.sets.map((s, si) => {
-    const done = s.done;
-    const repsBox = stepper(s.reps, timed ? 5 : 1, (v) => { s.reps = v; save(); }, timed ? 's' : tr('reps'));
-    const kgBox = ex.w ? stepper(s.kg, kgStep(ex), (v) => { s.kg = v; save(); }, 'kg', true) : null;
-    return el('div', { class: 'setrow' + (done ? ' done' : '') },
-      el('span', { class: 'sn' }, si + 1), kgBox, repsBox,
-      timed && !done ? el('button', { class: 'hold', onclick: () => holdTimer(s) }, '⏱') : null,
-      el('button', { class: 'tick', 'aria-label': tr('Set done'), onclick: () => toggleSet(a, b, it, s, ii) }, done ? '✓' : ''));
-  });
-  const allDone = it.sets.every((s) => s.done);
-  return el('div', { class: 'item' },
-    el('button', { class: 'item-top', onclick: () => openExercise(ex, it, bi, ii) },
-      photo(ex),
-      el('div', { class: 'item-txt' },
-        label ? el('span', { class: 'tag' }, label) : null,
-        el('b', {}, exName(ex)),
-        el('span', { class: 'rx' }, `${it.sets.length} × ${repsText(ex, it)}${it.kg ? ` · ${fmtKg(it.kg)} kg` : ''}`),
-        ex.l ? el('span', { class: 'muted small' }, `${ladderName(ex.l)} · ${tr('level {n}', { n: ex.lv })}`) : null)),
-    el('p', { class: 'cue' }, exCue(ex), ' ', el('a', { class: 'vid', href: videoUrl(ex), target: '_blank', rel: 'noopener' }, tr('Watch how') + ' ↗')),
-    note ? el('p', { class: 'note' + (it.note === 'up' && !it.tooHeavy ? ' up' : '') }, note) : null,
-    el('div', { class: 'sets' }, rows),
+  const prev = lastLog(state, ex.id);
+  const prevSets = prev ? prev.sets : [];
+  const up = it.note === 'up' && !it.tooHeavy;
+  let banner = null;
+  if (up && prev) {
+    const pk = Math.max(...prevSets.map((s) => Number(s.kg) || 0));
+    banner = el('div', { class: 'upbar' }, el('b', {}, '↑ ' + tr('Heavier: {kg} kg', { kg: fmtKg(it.kg) })),
+      el('span', {}, tr('Last time {sets} at {kg} kg. All reps done, so the weight goes up.', { sets: repsList(prevSets.filter((s) => (Number(s.kg) || 0) === pk)), kg: fmtKg(pk) })));
+  }
+  const noteTxt = it.tooHeavy ? tr('Lowered. Next time you start at this weight.') : up ? null : { deload: tr('A bit lighter to reset, then build up again'), first: tr('First time: pick a weight you could lift 2–3 more times'), estimate: tr('Suggested weight. Too heavy? Tap “Too heavy”.'), lighter: tr('Lighter after last time, build up from here'), top: tr('Top of the range: try the level-up test'), reset: tr('Stuck for 3 sessions: 10% lighter with more reps, then build back up'), light: tr('Lighter week: same weight, fewer sets, stop well before failure'), same: prev && ex.w ? tr('Same weight, aim for {n} reps. Reach {hi} on every set and the weight goes up.', { n: it.target, hi: r.hi }) : prev ? tr('Aim for {n} reps today.', { n: it.target }) : null }[it.note];
+  const rows = it.sets.map((s, si) => setRow(a, b, it, ex, s, si, prevSets[si], timed, ii));
+  const allDone = setsDone(it);
+  const xs = planItems(a.plan);
+  const hasNext = xs.some((x, j) => j !== k && !setsDone(x.it));
+  return el('div', { class: 'xopen' },
+    el('div', { class: 'xo-head' }, el('h2', {}, el('span', { class: 'xn' }, k + 1), exName(ex)),
+      el('button', { class: 'lnk', onclick: () => openExercise(ex, it, bi, ii) }, tr('How to') + ' ›')),
+    el('div', { class: 'xo-sub' }, `${it.sets.length} ${tr('sets')} · ${rangeText(ex)} · `,
+      el('button', { class: 'lnk', onclick: () => openRestSheet(it) }, tr('{t} rest', { t: mmss(it.rest) }))),
+    banner,
+    noteTxt ? el('p', { class: 'xnote' }, noteTxt) : null,
+    el('div', { class: 'stab' },
+      el('div', { class: 'srow sh' }, el('span', {}, tr('SET')), el('span', {}, tr('PREVIOUS')), el('span', {}, ex.w ? 'KG' : ''), el('span', {}, timed ? tr('SEC') : tr('REPS')), el('span', {})),
+      rows),
     el('div', { class: 'setbtns' },
-      el('button', { onclick: () => { const last = it.sets[it.sets.length - 1]; it.sets.push({ reps: last ? last.reps : it.target, kg: last ? last.kg : it.kg, done: false }); save(); renderKeepScroll(); } }, '＋ ' + tr('Set')),
-      it.sets.length > 1 && !it.sets[it.sets.length - 1].done ? el('button', { onclick: () => { it.sets.pop(); save(); renderKeepScroll(); } }, '− ' + tr('Set')) : null,
+      el('button', { onclick: () => { const last = it.sets[it.sets.length - 1]; it.sets.push({ reps: last ? last.reps : it.target, kg: last ? last.kg : it.kg, done: false }); save(); renderKeepScroll(); } }, '+ ' + tr('Set')),
       ex.w && !allDone ? el('button', { class: 'heavy', onclick: () => tooHeavy(ex, it) }, '↓ ' + tr('Too heavy')) : null),
-    allDone ? rirRow(it) : null);
+    !allDone && it.sets.length > 1 ? el('p', { class: 'hint' }, tr('Tap “previous” to copy it · swipe a set to the left to delete it')) : null,
+    allDone ? rirRow(a, it) : null,
+    allDone && hasNext ? el('button', { class: 'btn wide nextex', onclick: () => { advance(a); save(); renderKeepScroll(); } }, tr('Next exercise') + ' →') : null);
+}
+function setRow(a, b, it, ex, s, si, pv, timed, ii) {
+  const unit = timed ? 's' : '';
+  const cell = (val, onclick, cls) => el('button', { class: 'cell ' + (cls || ''), onclick }, val == null || val === '' ? '–' : val);
+  const kgCell = ex.w ? cell(s.kg == null ? null : fmtKg(s.kg), () => openPad(ex, s, 'kg')) : el('span', { class: 'cell none' }, '');
+  const repCell = cell(s.reps == null ? null : s.reps + unit, () => openPad(ex, s, 'reps', timed));
+  const prevTxt = pv ? (ex.w && pv.kg ? `${fmtKg(pv.kg)}×${pv.reps}` : `${pv.reps}${unit}`) : '–';
+  const row = el('div', { class: 'srow' + (s.done ? ' done' : '') },
+    el('span', { class: 'sn' }, si + 1),
+    el('button', { class: 'prev', disabled: !pv, onclick: () => { if (ex.w && pv.kg) s.kg = Number(pv.kg); s.reps = pv.reps; save(); renderKeepScroll(); } }, prevTxt),
+    kgCell, repCell,
+    el('span', { class: 'tk' },
+      timed && !s.done ? el('button', { class: 'hold', onclick: () => holdTimer(s) }, '⏱') : null,
+      el('button', { class: 'tick', 'aria-label': tr('Set done'), onclick: () => toggleSet(a, b, it, s, ii) }, s.done ? '✓' : '')),
+    el('button', { class: 'sdel', onclick: () => { it.sets.splice(si, 1); save(); renderKeepScroll(); toast(tr('Set deleted')); } }, tr('Delete')));
+  // swipe left to show "delete" (only for a set that is not the last one left)
+  let x0 = null, y0 = null;
+  row.addEventListener('touchstart', (e) => { x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; }, { passive: true });
+  row.addEventListener('touchend', (e) => {
+    if (x0 == null) return;
+    const dx = e.changedTouches[0].clientX - x0, dy = e.changedTouches[0].clientY - y0;
+    if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.5) {
+      document.querySelectorAll('.srow.swiped').forEach((r) => { if (r !== row) r.classList.remove('swiped'); });
+      if (dx < 0 && it.sets.length > 1) row.classList.add('swiped'); else row.classList.remove('swiped');
+    }
+    x0 = null;
+  });
+  return row;
 }
 // "I can't make it": 10% lighter for the sets still to do; next workout starts there.
 function tooHeavy(ex, it) {
@@ -549,12 +615,64 @@ function tooHeavy(ex, it) {
   if (to != null) toast(tr('Lowered to {kg} kg', { kg: fmtKg(to) }));
 }
 function fmtKg(v) { return String(Math.round(v * 10) / 10).replace('.', lang() === 'nl' ? ',' : '.'); }
-function stepper(value, step, onchange, unit, isKg) {
-  const input = el('input', { type: 'number', inputmode: 'decimal', value: value ?? '', placeholder: isKg ? '–' : '' });
-  input.onchange = () => { const v = input.value === '' ? null : Number(String(input.value).replace(',', '.')); onchange(v); };
-  const bump = (d) => { const v = Math.max(0, Math.round(((Number(input.value) || 0) + d) * 10) / 10); input.value = v; onchange(v); };
-  return el('div', { class: 'stepper' + (isKg ? ' kg' : '') },
-    el('button', { onclick: () => bump(-step) }, '−'), el('label', {}, input, el('small', {}, unit)), el('button', { onclick: () => bump(step) }, '+'));
+
+/* number pad for kg / reps, with the plates for barbell lifts */
+const PLATES = [[25, '#c8372d'], [20, '#2f5fa8'], [15, '#d7a92a'], [10, '#3b8a4b'], [5, '#e9e7e1'], [2.5, '#c8372d'], [1.25, '#8d8f93']];
+function isBarbell(ex) { return /barbell/i.test(ex.e || ''); }
+function platesFor(kg, bar = 20) {
+  let side = (kg - bar) / 2; const out = [];
+  if (side < 0) return null;
+  for (const [p] of PLATES) while (side >= p - 1e-9) { out.push(p); side = Math.round((side - p) * 100) / 100; }
+  return side > 0.01 ? null : out;
+}
+function plateView(kg) {
+  const ps = platesFor(kg);
+  if (!ps) return el('p', { class: 'muted small center' }, kg < 20 ? tr('Lighter than the empty bar (20 kg)') : tr('Not possible with standard plates'));
+  const col = Object.fromEntries(PLATES);
+  const h = (p) => Math.round(30 + 70 * Math.min(1, p / 20));
+  const side = (rev) => (rev ? [...ps].reverse() : ps).map((p) => el('i', { class: 'pl' + (p === 5 ? ' light' : ''), style: `height:${h(p)}px;width:${p >= 10 ? 15 : 10}px;background:${col[p]}` }, fmtKg(p)));
+  return el('div', {},
+    el('div', { class: 'plates' }, side(true), el('i', { class: 'collar' }), el('i', { class: 'rod' }), el('i', { class: 'collar' }), side(false)),
+    el('p', { class: 'muted small center' }, ps.length ? tr('Per side: {list} · bar 20 kg', { list: ps.map(fmtKg).join(' + ') }) : tr('Just the empty bar (20 kg)')));
+}
+function openPad(ex, s, field, timed) {
+  let txt = s[field] == null ? '' : String(field === 'kg' ? fmtKg(s[field]) : s[field]);
+  let fresh = true; // first key replaces the value
+  const step = field === 'kg' ? kgStep(ex) : timed ? 5 : 1;
+  const big = el('div', { class: 'padval' });
+  const plates = el('div', {});
+  const num = () => { const v = Number(String(txt).replace(',', '.')); return isFinite(v) ? v : 0; };
+  const draw = () => {
+    big.textContent = (txt === '' ? '0' : txt) + (field === 'kg' ? ' kg' : timed ? ' s' : ' ' + tr('reps'));
+    plates.innerHTML = '';
+    if (field === 'kg' && isBarbell(ex)) plates.append(plateView(num()));
+  };
+  const press = (k) => {
+    if (k === '⌫') { txt = fresh ? '' : txt.slice(0, -1); }
+    else if (k === ',') { if (field === 'kg' && !txt.includes(',')) txt = (fresh || txt === '' ? '0' : txt) + ','; }
+    else txt = (fresh ? '' : txt) + k;
+    fresh = false; draw();
+  };
+  const bump = (d) => { const v = Math.max(0, Math.round((num() + d) * 100) / 100); txt = field === 'kg' ? fmtKg(v) : String(v); fresh = true; draw(); };
+  const ok = () => { const v = txt === '' ? null : num(); s[field] = field === 'kg' ? v : v == null ? null : Math.round(v); save(); closeSheet(); renderKeepScroll(); };
+  draw();
+  openSheet(el('div', { class: 'pad' },
+    el('div', { class: 'muted small' }, `${exName(ex)} · ${field === 'kg' ? tr('weight') : timed ? tr('seconds') : tr('reps')}`),
+    big, plates,
+    el('div', { class: 'keys' }, ['1', '2', '3', '4', '5', '6', '7', '8', '9', field === 'kg' ? ',' : '', '0', '⌫'].map((k) => k ? el('button', { onclick: () => press(k) }, k) : el('span', {}))),
+    el('div', { class: 'padacts' },
+      el('button', { onclick: () => bump(-step) }, '− ' + fmtKg(step)), el('button', { onclick: () => bump(step) }, '+ ' + fmtKg(step)),
+      el('button', { class: 'okb', onclick: ok }, 'OK'))));
+}
+// rest per exercise, remembered for next time
+function openRestSheet(it) {
+  const opts = [45, 60, 90, 120, 150, 180, 240];
+  const ex = EX_BY_ID[it.ex];
+  openSheet(el('div', {}, el('h3', {}, tr('Rest between sets')), el('p', { class: 'muted small' }, tr('{ex}. The app remembers this for next time.', { ex: exName(ex) })),
+    el('div', { class: 'chips' }, opts.map((sec) => el('button', { class: 'chip' + (it.rest === sec ? ' on' : ''), onclick: () => {
+      it.rest = sec; state.settings.rest = state.settings.rest || {}; state.settings.rest[it.ex] = sec; save(); closeSheet(); renderKeepScroll();
+    } }, mmss(sec)))),
+    el('div', { class: 'sheet-actions' }, el('button', { class: 'btn', onclick: closeSheet }, tr('Close')))));
 }
 function toggleSet(a, b, it, s, ii) {
   s.done = !s.done;
@@ -569,10 +687,10 @@ function toggleSet(a, b, it, s, ii) {
   save(); renderKeepScroll();
 }
 function renderKeepScroll() { const y = window.scrollY; render(); window.scrollTo(0, y); }
-function rirRow(it) {
+function rirRow(a, it) {
   return el('div', { class: 'rir' },
     el('span', {}, tr('How many more could you have done?')),
-    el('div', { class: 'seg mini' }, [0, 1, 2, 3].map((n) => el('button', { class: it.rir === n ? 'on' : '', onclick: () => { it.rir = n; save(); renderKeepScroll(); } }, n === 3 ? '3+' : String(n)))));
+    el('div', { class: 'seg mini' }, [0, 1, 2, 3].map((n) => el('button', { class: it.rir === n ? 'on' : '', onclick: () => { it.rir = n; if (a) advance(a); save(); renderKeepScroll(); } }, n === 3 ? '3+' : String(n)))));
 }
 function holdTimer(s) {
   let left = Number(s.reps) || 30;
@@ -588,20 +706,52 @@ function holdTimer(s) {
   }, 1000);
 }
 
-/* ---------- exercise detail + swap ---------- */
+/* ---------- exercise page: history, chart, how-to, swap ---------- */
+function exHistory(exId) {
+  const out = [];
+  for (const w of state.workouts) for (const it of w.items || []) if (it.ex === exId) {
+    const done = it.sets.filter((s) => s.done);
+    if (done.length) out.push({ date: w.date, sets: done, top: Math.max(...done.map((s) => Number(s.kg) || 0)), reps: Math.max(...done.map((s) => Number(s.reps) || 0)) });
+  }
+  return out;
+}
+const e1rm = (kg, reps) => kg * (1 + reps / 30); // Epley estimate
+function historyChart(hist, weighted) {
+  const pts = hist.slice(-12).map((h) => (weighted ? h.top : h.reps));
+  if (pts.length < 2) return el('p', { class: 'muted small' }, tr('The chart appears after your second session.'));
+  const W = 300, H = 120, lo = Math.min(...pts), hi = Math.max(...pts), span = hi - lo || 1;
+  const x = (i) => 14 + (i * (W - 28)) / (pts.length - 1), y = (v) => 14 + (H - 28) * (1 - (v - lo) / span);
+  const line = pts.map((v, i) => `${x(i).toFixed(1)},${y(v).toFixed(1)}`).join(' ');
+  const dots = pts.map((v, i) => `<circle cx="${x(i).toFixed(1)}" cy="${y(v).toFixed(1)}" r="${i === pts.length - 1 ? 4.5 : 3}"/>`).join('');
+  const lab = (v) => (weighted ? fmtKg(v) : String(v));
+  return el('div', { class: 'chart', html: `<svg viewBox="0 0 ${W} ${H + 4}" width="100%" aria-hidden="true">
+    <g class="grid"><line x1="0" y1="14" x2="${W}" y2="14"/><line x1="0" y1="${H - 14}" x2="${W}" y2="${H - 14}"/></g>
+    <g class="lab"><text x="0" y="10">${lab(hi)}</text><text x="0" y="${H}">${lab(lo)}</text></g>
+    <polyline class="ln" points="${line}"/><g class="pt">${dots}</g></svg>` });
+}
 function openExercise(ex, it, bi, ii) {
-  const kids = [photo(ex, 'big'), el('h3', {}, exName(ex)),
+  const hist = exHistory(ex.id);
+  const kids = [el('h3', {}, exName(ex))];
+  if (hist.length) {
+    const best = hist.reduce((b, h) => { for (const s of h.sets) { const v = ex.w ? e1rm(Number(s.kg) || 0, Number(s.reps) || 0) : Number(s.reps) || 0; if (!b || v > b.v) b = { v, s }; } return b; }, null);
+    kids.push(el('div', { class: 'lbl' }, ex.w ? tr('Heaviest weight') : tr('Most reps')), historyChart(hist, !!ex.w),
+      el('div', { class: 'stat3' },
+        el('div', {}, ex.w ? tr('Heaviest') : tr('Most reps'), el('b', {}, ex.w ? fmtKg(Math.max(...hist.map((h) => h.top))) + ' kg' : String(Math.max(...hist.map((h) => h.reps))))),
+        el('div', {}, tr('Best set'), el('b', {}, ex.w ? `${fmtKg(best.s.kg)}×${best.s.reps}` : String(best.s.reps))),
+        ex.w ? el('div', {}, tr('Estimated max'), el('b', {}, Math.round(best.v) + ' kg')) : el('div', {}, tr('Sessions'), el('b', {}, String(hist.length)))),
+      el('div', { class: 'lbl' }, tr('Earlier sessions')),
+      el('div', { class: 'hist' }, hist.slice(-8).reverse().map((h) => el('div', {}, el('span', {}, fmtDate(h.date)), el('b', {}, (ex.w && h.top ? fmtKg(h.top) + ' × ' : '') + h.sets.map((s) => s.reps).join(' · '))))));
+  } else kids.push(el('p', { class: 'muted small' }, tr('Your history for this exercise shows up here after your first session.')));
+  kids.push(el('div', { class: 'lbl' }, tr('How to')), photo(ex, 'big'), el('p', {}, exCue(ex)),
+    el('p', {}, el('a', { class: 'vid', href: videoUrl(ex), target: '_blank', rel: 'noopener' }, tr('Watch how') + ' ↗')),
     el('div', { class: 'facts' },
-      el('div', {}, el('b', {}, tr('Sets × reps')), `${ex.s} × ${repsText(ex)}`),
-      ex.rest ? el('div', {}, el('b', {}, tr('Rest')), `${ex.rest} s`) : null,
       el('div', {}, el('b', {}, tr('Equipment')), tr(ex.e)),
       ex.l ? el('div', {}, el('b', {}, tr('Ladder')), `${ladderName(ex.l)} · ${ex.lv}`) : null,
-      ex.up ? el('div', { class: 'wide' }, el('b', {}, tr('Level-up test')), testText(ex)) : null),
-    el('p', {}, exCue(ex))];
+      ex.up ? el('div', { class: 'wide' }, el('b', {}, tr('Level-up test')), testText(ex)) : null));
   if (it && state.active) {
     const alts = (it.alts ? it.alts.map((id) => EX_BY_ID[id]).filter(Boolean) : alternatives(ex, state.active.plan.mode)).filter((x) => x.id !== ex.id);
     if (alts.length) {
-      kids.push(el('div', { class: 'lbl' }, tr('Swap for')));
+      kids.push(el('div', { class: 'lbl' }, tr('Swap for (today only)')));
       kids.push(el('div', { class: 'alts' }, alts.map((x) => el('button', { class: 'alt', onclick: () => {
         const fresh = prescribe(state, x, it.sets.length, it.role);
         if (it.alts) fresh.alts = it.alts;
@@ -610,7 +760,7 @@ function openExercise(ex, it, bi, ii) {
     }
   }
   kids.push(el('button', { class: 'btn wide', onclick: closeSheet }, tr('Close')));
-  openSheet(el('div', {}, kids));
+  openSheet(el('div', { class: 'expage' }, kids));
 }
 function alternatives(ex, mode) {
   const avail = (x) => (mode === 'home' ? x.home : mode === 'cali' ? x.t === 'Calisthenics' : x.t !== 'Run' && x.t !== 'Warm-up');
@@ -668,33 +818,48 @@ function finish(effort, minutes, km) {
   closeSheet(); setView('train');
   showSummary(w);
 }
+// What the app will ask next time, per exercise (same rules as the workout generator)
+function nextTimeRows(w) {
+  return (w.items || []).filter((it) => it.sets.some((s) => s.done)).map((it) => {
+    const ex = EX_BY_ID[it.ex];
+    const nx = prescribe(state, ex, it.sets.length, 'main');
+    let cls = 'eq', txt;
+    if (ex.w && nx.kg) {
+      if (nx.note === 'up') { cls = 'up'; txt = '↑ ' + fmtKg(nx.kg) + ' kg'; }
+      else if (['lighter', 'deload', 'reset'].includes(nx.note)) { cls = 'dn'; txt = '↓ ' + fmtKg(nx.kg) + ' kg'; }
+      else txt = `${fmtKg(nx.kg)} kg · ${nx.target} ${tr('reps')}`;
+    } else txt = `${nx.target}${isTimed(ex) ? ' s' : ' ' + tr('reps')}`;
+    return el('div', { class: 'nx' }, el('span', {}, exName(ex)), el('b', { class: 'pill ' + cls }, txt));
+  });
+}
 function showSummary(w) {
-  const firsts = (w.events || []).filter((e) => e.k === 'first');
-  const list = (w.events || []).filter((e) => e.k !== 'first' || firsts.length <= 2);
-  if (firsts.length > 2) list.push({ k: 'firsts', n: firsts.length });
-  const evs = list.map((e) => {
-    if (e.k === 'firsts') return el('li', { class: 'ev' }, '✨ ', tr('{n} new exercises tried', { n: e.n }));
-    if (e.k === 'levelup') return el('li', { class: 'ev big' }, '⬆️ ', tr('Level up! {ladder}: next time {ex}', { ladder: ladderName(e.ladder), ex: exName(EX_BY_ID[e.to]) }));
-    if (e.k === 'mastered') return el('li', { class: 'ev big' }, '🏆 ', tr('{ladder} mastered!', { ladder: ladderName(e.ladder) }));
-    if (e.k === 'pr') return el('li', { class: 'ev' }, '⭐ ', tr('New record: {ex}', { ex: exName(EX_BY_ID[e.ex]) }) + (e.kg ? ` (${fmtKg(e.kg)} kg)` : e.reps ? ` (${e.reps})` : ''));
-    if (e.k === 'first') return el('li', { class: 'ev' }, '✨ ', tr('First time: {ex}', { ex: exName(EX_BY_ID[e.ex]) }));
-    if (e.k === 'runlevel') return el('li', { class: 'ev big' }, '🏃 ', tr('Running level {n} unlocked!', { n: e.to }));
-    if (e.k === 'rank') return null;
-    if (e.k === 'heavier') return el('li', { class: 'ev up' }, '⬆ ', tr('{ex}: next time {kg} kg', { ex: exName(EX_BY_ID[e.ex]), kg: fmtKg(e.kg) }));
-    if (e.k === 'lighter') return el('li', { class: 'ev' }, '↓ ', tr('{ex}: next time {kg} kg', { ex: exName(EX_BY_ID[e.ex]), kg: fmtKg(e.kg) }));
+  const prs = (w.events || []).filter((e) => e.k === 'pr');
+  const other = (w.events || []).map((e) => {
+    if (e.k === 'levelup') return tr('Level up! {ladder}: next time {ex}', { ladder: ladderName(e.ladder), ex: exName(EX_BY_ID[e.to]) });
+    if (e.k === 'mastered') return tr('{ladder} mastered!', { ladder: ladderName(e.ladder) });
+    if (e.k === 'runlevel') return tr('Running level {n} unlocked!', { n: e.to });
     return null;
   }).filter(Boolean);
+  const prevW = [...state.workouts].reverse().find((x) => x.id !== w.id && x.kind === w.kind && x.volume && (x.date + (x.end || '')) < (w.date + (w.end || '')));
+  const diff = w.volume && prevW ? w.volume - prevW.volume : null;
   const wk = weekResult(state, weekKey(w.date));
-  const badges = [];
+  const sets = w.items ? w.items.reduce((n, it) => n + it.sets.filter((x) => x.done).length, 0) : null;
+  const nx = nextTimeRows(w);
   openSheet(el('div', { class: 'summary' },
     el('h3', { class: 'sum-title' }, tr('Workout done')),
-    el('div', { class: 'sum-stats' },
-      el('div', {}, el('b', {}, w.minutes), el('small', {}, tr('minutes'))),
-      w.volume ? el('div', {}, el('b', {}, w.volume.toLocaleString(LOC())), el('small', {}, tr('kg lifted'))) : null,
-      w.items ? el('div', {}, el('b', {}, w.items.reduce((n, it) => n + it.sets.filter((x) => x.done).length, 0)), el('small', {}, tr('sets'))) : null),
-    badges.length ? el('div', { class: 'newbadges' }, badges.map((b) => el('div', { class: 'badge got pop' }, el('span', { class: 'b-ic' }, b.icon), el('b', {}, tr(b.name)), el('small', {}, tr('Badge unlocked'))))) : null,
-    evs.length ? el('ul', { class: 'evs' }, evs) : null,
-    el('p', {}, wk.met ? tr('Week goal reached!') : tr('This week: {s} of {gs} strength, {r} of {gr} runs.', { s: wk.strength, gs: state.settings.goals.strength, r: wk.runs, gr: state.settings.goals.runs })),
+    el('p', { class: 'muted small' }, fmtDate(w.date, { weekday: 'long', day: 'numeric', month: 'long' })),
+    el('div', { class: 'stat3' },
+      el('div', {}, tr('Time'), el('b', {}, `${w.minutes} min`)),
+      sets != null ? el('div', {}, tr('Sets'), el('b', {}, String(sets))) : null,
+      w.volume ? el('div', {}, tr('Kilo'), el('b', {}, w.volume.toLocaleString(LOC()))) : null),
+    diff != null ? el('p', { class: 'muted small' }, tr('{d} kg compared with last time', { d: (diff >= 0 ? '+' : '−') + Math.abs(diff).toLocaleString(LOC()) })) : null,
+    nx.length ? el('div', { class: 'lbl' }, tr('Next time')) : null,
+    nx.length ? el('div', { class: 'nxlist' }, nx) : null,
+    nx.length ? el('p', { class: 'muted small' }, tr('↑ all reps done, so heavier · ↓ “too heavy” or stuck, so lighter')) : null,
+    prs.length ? el('div', { class: 'lbl' }, tr('Records')) : null,
+    prs.map((e) => el('div', { class: 'kv' }, el('span', {}, exName(EX_BY_ID[e.ex])), el('span', {}, (e.kg ? fmtKg(e.kg) + ' kg' : '× ' + e.reps) + ' · ' + tr('new')))),
+    other.map((t) => el('p', { class: 'small' }, t)),
+    el('p', { class: 'small' }, wk.met ? tr('Week goal reached!') : tr('This week: {s} of {gs} strength, {r} of {gr} runs.', { s: wk.strength, gs: state.settings.goals.strength, r: wk.runs, gr: state.settings.goals.runs })),
     state.settings.tracker ? el('p', { class: 'muted small' }, tr('Dagtracker will show this day as “sport: yes”.')) : null,
     el('button', { class: 'btn primary wide', onclick: closeSheet }, tr('Done'))));
 }
@@ -852,8 +1017,39 @@ function openLogItem(w) {
     if (!armed) { armed = true; del.textContent = tr('Tap again to delete'); return; }
     state.workouts = state.workouts.filter((x) => x.id !== w.id); save(true); closeSheet(); render(); toast(tr('Deleted'));
   } }, tr('Delete'));
-  kids.push(el('div', { class: 'sheet-actions' }, el('button', { class: 'btn', onclick: closeSheet }, tr('Close')), del));
+  kids.push(el('div', { class: 'sheet-actions' }, el('button', { class: 'btn', onclick: closeSheet }, tr('Close')),
+    w.items || w.kind !== 'run' ? el('button', { class: 'btn', onclick: () => openEditWorkout(w) }, tr('Edit')) : null, del));
   openSheet(el('div', {}, kids));
+}
+// Change a saved workout afterwards: minutes, effort, and every set's weight / reps / done
+function openEditWorkout(w) {
+  const copy = JSON.parse(JSON.stringify({ minutes: w.minutes, effort: w.effort, items: w.items || [] }));
+  const num = (v, on, dec) => { const i = el('input', { type: 'number', inputmode: dec ? 'decimal' : 'numeric', value: v ?? '' }); i.onchange = () => on(i.value === '' ? null : Number(String(i.value).replace(',', '.'))); return i; };
+  const effSeg = el('div', { class: 'seg' });
+  const drawEff = () => { effSeg.innerHTML = ''; [[1, 'Easy'], [2, 'Moderate'], [3, 'Hard']].forEach(([v, l]) => effSeg.append(el('button', { class: copy.effort === v ? 'on' : '', onclick: () => { copy.effort = v; drawEff(); } }, tr(l)))); };
+  drawEff();
+  const items = copy.items.map((it) => {
+    const ex = EX_BY_ID[it.ex];
+    return el('div', { class: 'edex' }, el('b', {}, exName(ex)),
+      el('div', { class: 'edrow eh' }, el('span', {}, tr('SET')), el('span', {}, ex.w ? 'KG' : ''), el('span', {}, tr('REPS')), el('span', {}, '✓')),
+      it.sets.map((s, si) => el('div', { class: 'edrow' }, el('span', {}, si + 1),
+        ex.w ? num(s.kg, (v) => { s.kg = v; }, true) : el('span', {}),
+        num(s.reps, (v) => { s.reps = v; }),
+        el('input', { type: 'checkbox', checked: !!s.done, onchange: (e) => { s.done = e.target.checked; } }))));
+  });
+  openSheet(el('div', {},
+    el('h3', {}, tr('Edit workout')),
+    el('p', { class: 'muted small' }, fmtDate(w.date, { weekday: 'long', day: 'numeric', month: 'long' })),
+    el('div', { class: 'field' }, el('label', {}, tr('Minutes')), num(copy.minutes, (v) => { copy.minutes = v; })),
+    el('div', { class: 'field' }, el('div', { class: 'lbl' }, tr('How hard was it?')), effSeg),
+    items,
+    el('div', { class: 'sheet-actions' },
+      el('button', { class: 'btn', onclick: () => openLogItem(w) }, tr('Back')),
+      el('button', { class: 'btn primary', onclick: () => {
+        w.minutes = Number(copy.minutes) || w.minutes; w.effort = copy.effort;
+        if (w.items) { w.items = copy.items; w.volume = volume(w); }
+        save(true); closeSheet(); render(); toast(tr('Saved'));
+      } }, tr('Save')))));
 }
 
 /* ---------- Skills ---------- */
@@ -876,7 +1072,7 @@ function renderSkills() {
   const ids = [...order.filter((id) => best[id]), ...Object.keys(best).filter((id) => !order.includes(id))].slice(0, 10);
   root.append(el('div', { class: 'card' },
     el('div', { class: 'lbl' }, tr('Records')),
-    ids.length ? ids.map((id) => el('div', { class: 'kv' }, el('span', {}, exName(EX_BY_ID[id])), el('span', {}, `${fmtKg(best[id].kg)} kg × ${best[id].reps}`)))
+    ids.length ? ids.map((id) => el('button', { class: 'kv rowbtn', onclick: () => openExercise(EX_BY_ID[id]) }, el('span', {}, exName(EX_BY_ID[id])), el('span', {}, `${fmtKg(best[id].kg)} kg × ${best[id].reps} ›`)))
       : el('p', { class: 'muted small' }, tr('Your best sets show up here after your first workout.'))));
   root.append(el('div', { class: 'card' }, trainerSection()));
   root.append(el('div', { class: 'card' },

@@ -192,6 +192,23 @@ const NL = {
   'Biceps': 'Biceps',
   'Triceps': 'Triceps',
   'Calves': 'Kuiten',
+  // v5 (Hevy-style logging, scoreboard look)
+  'Time': 'Tijd', 'Sets': 'Sets', 'Kilo': 'Kilo', 'sets': 'sets', 'reps': 'herh.', 'How to': 'Uitleg', '{t} rest': '{t} rust',
+  'Heavier: {kg} kg': 'Zwaarder: {kg} kg', 'Last time {sets} at {kg} kg. All reps done, so the weight goes up.': 'Vorige keer {sets} bij {kg} kg. Alles gehaald, dus het gewicht gaat omhoog.',
+  'Same weight, aim for {n} reps. Reach {hi} on every set and the weight goes up.': 'Zelfde gewicht, probeer {n} herhalingen. Haal je {hi} bij elke set, dan gaat het gewicht omhoog.',
+  'Aim for {n} reps today.': 'Probeer vandaag {n} herhalingen.',
+  'SET': 'SET', 'PREVIOUS': 'VORIGE', 'REPS': 'HERH', 'SEC': 'SEC', 'Set deleted': 'Set verwijderd',
+  'Tap “previous” to copy it · swipe a set to the left to delete it': 'Tik op "vorige" om over te nemen · veeg een set naar links om te wissen',
+  'Next exercise': 'Volgende oefening', 'weight': 'gewicht', 'seconds': 'seconden',
+  'Lighter than the empty bar (20 kg)': 'Lichter dan de lege stang (20 kg)', 'Not possible with standard plates': 'Niet te maken met gewone schijven',
+  'Per side: {list} · bar 20 kg': 'Per kant: {list} · stang 20 kg', 'Just the empty bar (20 kg)': 'Alleen de lege stang (20 kg)',
+  'Rest between sets': 'Rust tussen de sets', '{ex}. The app remembers this for next time.': '{ex}. De app onthoudt dit voor de volgende keer.',
+  'The chart appears after your second session.': 'De grafiek verschijnt na je tweede keer.', 'Heaviest weight': 'Zwaarste gewicht', 'Most reps': 'Meeste herhalingen',
+  'Heaviest': 'Zwaarste', 'Best set': 'Beste set', 'Estimated max': 'Geschat max', 'Sessions': 'Keren', 'Earlier sessions': 'Eerdere keren',
+  'Your history for this exercise shows up here after your first session.': 'Je geschiedenis van deze oefening verschijnt hier na de eerste keer.',
+  'Swap for (today only)': 'Vervangen door (alleen vandaag)', 'Next time': 'Volgende keer', '{d} kg compared with last time': '{d} kg ten opzichte van vorige keer',
+  '↑ all reps done, so heavier · ↓ “too heavy” or stuck, so lighter': '↑ alles gehaald, dus zwaarder · ↓ "te zwaar" of vastgelopen, dus lichter', 'new': 'nieuw',
+  'Edit': 'Aanpassen', 'Edit workout': 'Training aanpassen',
 };
 
 function lang() {
