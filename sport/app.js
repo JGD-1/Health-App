@@ -3,7 +3,7 @@
 'use strict';
 ANIM.style.v = 'solid'; // calm body-shape figures (v4)
 
-const APP_VERSION = '5.1.0';
+const APP_VERSION = '5.1.1';
 const SCHEMA = 1;
 const TRACKER_LS = 'daily-log-state'; // Dagtracker's data (same web address, so readable here)
 const TRACKER_INBOX = 'dagtracker-sport-inbox'; // days the tracker should mark as "sport: yes"
@@ -229,8 +229,7 @@ function todayCard() {
     plan.light ? el('p', { class: 'muted small' }, tr('Lighter week: fewer sets, no weight jumps.')) : null,
     el('div', { class: 'ex-list' }, rows),
     el('button', { class: 'btn primary wide big go', onclick: makeWorkout }, tr('Start workout')),
-    el('button', { class: 'linkbtn', onclick: openPickSheet }, tr('Other time or exercises? Tap here')),
-    el('button', { class: 'linkbtn', onclick: openOtherSheet }, tr('Log another sport')));
+    el('button', { class: 'linkbtn', onclick: openPickSheet }, tr('Other time or exercises? Tap here')));
 }
 function runSummary(plan) {
   const runs = plan.run.segments.filter((x) => x.k !== 'walk');
@@ -1019,6 +1018,7 @@ function openOtherSheet() {
 /* ---------- Log ---------- */
 function renderLog() {
   const root = $('#view-log'); root.innerHTML = '';
+  root.append(el('button', { class: 'btn wide addex', onclick: openOtherSheet }, '+ ' + tr('Log another sport')));
   if (!state.workouts.length) { root.append(el('div', { class: 'card empty' }, el('div', { class: 'big-emoji' }, '📒'), el('p', {}, tr('No workouts yet. Your first one will show up here.')))); return; }
   const weeks = {};
   for (const w of state.workouts) (weeks[weekKey(w.date)] = weeks[weekKey(w.date)] || []).push(w);
