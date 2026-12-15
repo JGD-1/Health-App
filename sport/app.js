@@ -3,7 +3,7 @@
 'use strict';
 ANIM.style.v = 'solid'; // calm body-shape figures (v4)
 
-const APP_VERSION = '5.0.1';
+const APP_VERSION = '5.1.0';
 const SCHEMA = 1;
 const TRACKER_LS = 'daily-log-state'; // Dagtracker's data (same web address, so readable here)
 const TRACKER_INBOX = 'dagtracker-sport-inbox'; // days the tracker should mark as "sport: yes"
@@ -503,6 +503,7 @@ function renderWorkout() {
   root.append(list);
   if (p.cardio) root.append(el('div', { class: 'card' }, el('div', { class: 'card-head' }, el('h2', {}, tr('Cardio')), el('span', { class: 'muted' }, `${p.cardio.minutes} min`)),
     el('p', { class: 'small' }, p.cardio.what === 'walk' ? tr('Brisk walk or easy jog. You should still be able to talk.') : tr('Bike, rower or treadmill at an easy, steady pace.'))));
+  root.append(el('button', { class: 'btn wide addex', onclick: openAddExercise }, '+ ' + tr('Add exercise')));
   root.append(el('button', { class: 'btn primary wide big', onclick: openFinishSheet }, tr('Finish workout')));
   root.append(el('button', { class: 'btn wide ghost', onclick: openDiscardSheet }, tr('Stop without saving')));
   if (a.rest) root.append(restBar(a));
@@ -763,6 +764,35 @@ function openExercise(ex, it, bi, ii) {
   }
   kids.push(el('button', { class: 'btn wide', onclick: closeSheet }, tr('Close')));
   openSheet(el('div', { class: 'expage' }, kids));
+}
+// Add any exercise to the workout, before or during it
+function openAddExercise() {
+  const a = state.active; if (!a) return;
+  const mode = a.plan.mode || (state.settings.place === 'home' ? 'home' : 'gym');
+  const inPlan = new Set(planItems(a.plan).map((x) => x.it.ex));
+  const pool = EXERCISES.filter((x) => x.t !== 'Run' && x.t !== 'Warm-up' && (mode === 'home' ? x.home : true) && !inPlan.has(x.id))
+    .sort((x, y) => exName(x).localeCompare(exName(y), LOC()));
+  const list = el('div', { class: 'addlist' });
+  const q = el('input', { type: 'search', placeholder: tr('Search, e.g. curl or row'), class: 'addq' });
+  const draw = () => {
+    const t = q.value.trim().toLowerCase();
+    list.innerHTML = '';
+    pool.filter((x) => !t || (x.nl + ' ' + x.en + ' ' + x.e).toLowerCase().includes(t)).forEach((x) => list.append(
+      el('button', { class: 'addrow', onclick: () => {
+        const it = prescribe(state, x, 3, 'main');
+        const rs = state.settings.rest || {};
+        if (rs[x.id]) it.rest = rs[x.id];
+        a.plan.blocks.push({ kind: 'single', patterns: [x.p], items: [it] });
+        a.open = planItems(a.plan).length - 1;
+        save(); closeSheet(); render();
+        setTimeout(() => { const o = document.querySelector('.xopen'); if (o) o.scrollIntoView({ block: 'start', behavior: 'smooth' }); }, 50);
+        toast(tr('{ex} added', { ex: exName(x) }));
+      } }, el('b', {}, exName(x)), el('small', {}, tr(x.e)))));
+    if (!list.children.length) list.append(el('p', { class: 'muted small' }, tr('Nothing found.')));
+  };
+  q.oninput = draw; draw();
+  openSheet(el('div', {}, el('h3', {}, tr('Add exercise')), q, list,
+    el('div', { class: 'sheet-actions' }, el('button', { class: 'btn', onclick: closeSheet }, tr('Close')))));
 }
 function alternatives(ex, mode) {
   const avail = (x) => (mode === 'home' ? x.home : mode === 'cali' ? x.t === 'Calisthenics' : x.t !== 'Run' && x.t !== 'Warm-up');

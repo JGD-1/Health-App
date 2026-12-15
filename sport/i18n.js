@@ -208,7 +208,7 @@ const NL = {
   'Your history for this exercise shows up here after your first session.': 'Je geschiedenis van deze oefening verschijnt hier na de eerste keer.',
   'Swap for (today only)': 'Vervangen door (alleen vandaag)', 'Next time': 'Volgende keer', '{d} kg compared with last time': '{d} kg ten opzichte van vorige keer',
   '↑ all reps done, so heavier · ↓ “too heavy” or stuck, so lighter': '↑ alles gehaald, dus zwaarder · ↓ "te zwaar" of vastgelopen, dus lichter', 'new': 'nieuw',
-  'Edit': 'Aanpassen', 'Your history': 'Jouw geschiedenis', 'Edit workout': 'Training aanpassen',
+  'Edit': 'Aanpassen', 'Your history': 'Jouw geschiedenis', 'Add exercise': 'Oefening toevoegen', 'Search, e.g. curl or row': 'Zoek, bijv. curl of roeien', '{ex} added': '{ex} toegevoegd', 'Nothing found.': 'Niets gevonden.', 'Edit workout': 'Training aanpassen',
 };
 
 function lang() {
