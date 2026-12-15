@@ -230,3 +230,49 @@ function applyStatic() {
   });
   document.title = tr('Training');
 }
+
+// v5.2 Hardlopen tab
+Object.assign(NL, {
+  'Running': 'Hardlopen', 'Easy running': 'Rustig', 'Fast': 'Snel', 'Warm up': 'Inlopen', 'Cool down': 'Uitlopen', 'Tempo': 'Tempo', 'Race pace': 'Racetempo', 'Jog': 'Dribbelen',
+  '{n} × {m} min at {p} /km · 2 min jog between': '{n} × {m} min op {p} /km · 2 min dribbelen ertussen',
+  '8 × 1 min fast, 1 min easy': '8 × 1 min vlot, 1 min rustig', '7 × 60 s uphill (bridge or slope), jog down': '7 × 60 s bergop (brug of helling), rustig terug',
+  '{p} /km, then 6 × 20 s fast': '{p} /km, daarna 6 × 20 s versnellen', '{k} km at race pace {p} /km': '{k} km op racetempo {p} /km',
+  'easy, last {k} km at race pace {p} /km': 'rustig, laatste {k} km op racetempo {p} /km', 'Race day! Start at {p} /km': 'Wedstrijd! Start op {p} /km',
+  'easy · {p} /km': 'rustig · {p} /km', 'hard, uphill': 'stevig, bergop', 'fast, not a sprint': 'vlot, geen sprint',
+  'No runs in the last 30 days, so the plan starts carefully again.': 'Geen lopen in de afgelopen 30 dagen, dus het schema begint weer voorzichtig.',
+  'Your last run felt hard, so the long run stays the same length this week.': 'Je laatste loop voelde zwaar, dus de lange duurloop blijft deze week even lang.',
+  'You marked pain. The rest of this week is easy and 20% shorter. Pain that gets worse while running: stop and rest.': 'Je gaf een pijntje aan. De rest van deze week is rustig en 20% korter. Wordt de pijn erger tijdens het lopen: stop en rust.',
+  'Not enough days left for every run. Skip the grey one(s); don’t cram them in.': 'Te weinig dagen over voor alle lopen. Sla de grijze over; niet alles inhalen.',
+  'You ran yesterday, so an easy run is best today.': 'Je liep gisteren, dus vandaag is een rustige loop het beste.',
+  'Run in progress': 'Loop bezig', 'Running goal': 'Hardloopdoel',
+  'Pick a race and a date. You get a plan with 3 or 4 runs a week that adjusts itself to what you actually run.': 'Kies een wedstrijd en een datum. Je krijgt een schema met 3 of 4 lopen per week dat zich aanpast aan wat je echt loopt.',
+  'Set a goal': 'Doel instellen', 'Log a run without a plan': 'Loop invullen zonder schema',
+  'Your race day has passed. How did it go? Set your next goal when you are ready.': 'Je wedstrijd is voorbij. Hoe ging het? Stel je volgende doel in wanneer je er klaar voor bent.',
+  'New goal': 'Nieuw doel', 'See the whole plan': 'Bekijk het hele schema', 'Ran something else? Log a run': 'Iets anders gelopen? Vul het in',
+  'Goal': 'Doel', 'Finish': 'Uitlopen', 'To go': 'Nog', 'Peak': 'Piek', 'Build': 'Opbouw', 'Taper': 'Afbouw',
+  'Your race times now predict about {t}. The plan works on closing that gap.': 'Je huidige tijden voorspellen ongeveer {t}. Het schema werkt aan dat verschil.',
+  'Race week': 'Wedstrijdweek', 'Lighter week': 'Lichtere week', 'Lighter': 'Lichter', 'skip this week': 'sla deze week over', 'eased': 'lichter gemaakt', 'Extra run': 'Extra loop',
+  'About {t} in total': 'Ongeveer {t} in totaal', 'Week {i} of {n}': 'Week {i} van {n}', 'Pick the run you do today': 'Kies de loop van vandaag', 'All runs of this week done': 'Alle lopen van deze week gedaan',
+  'Start {what}': 'Start {what}', 'Already ran? Fill it in': 'Al gelopen? Invullen', 'Other workout': 'Andere training',
+  'For this week only. Next week the plan picks again.': 'Alleen voor deze week. Volgende week kiest het schema weer.', 'on feel': 'op gevoel', 'strength for your legs': 'kracht voor je benen',
+  'Finish or stop the workout in progress first.': 'Rond eerst de training die bezig is af, of stop hem.',
+  'Edit run': 'Loop aanpassen', 'Run done': 'Loop klaar', 'planned {k} km': 'gepland {k} km', 'From your watch': 'Overnemen van je horloge', 'time': 'tijd',
+  'Pace': 'Tempo', 'Planned': 'Gepland', 'How did it feel?': 'Hoe voelde het?', 'Fill in km and time.': 'Vul km en tijd in.',
+  'Easy going': 'Makkelijk', 'Good': 'Goed', 'Tough': 'Zwaar', 'Pain': 'Pijntje', 'Felt: {f}': 'Voelde: {f}',
+  'Next long run': 'Volgende lange duurloop', 'Your longest run so far.': 'Je langste loop tot nu toe.',
+  'Pain marked: the rest of this week is easy and shorter. If it still hurts after a few days, see a physio.': 'Pijntje aangegeven: de rest van deze week is rustig en korter. Doet het na een paar dagen nog pijn, ga dan naar een fysio.',
+  'Felt hard: the long run does not grow next week.': 'Voelde zwaar: de lange duurloop wordt volgende week niet langer.', 'Next week': 'Volgende week',
+  'Your last two hard runs felt easy. Faster? Set a sharper goal time or enter a new race time.': 'Je laatste twee snelle trainingen voelden makkelijk. Sneller? Stel een scherpere doeltijd in of vul een nieuwe tijd in.',
+  'Change goal': 'Doel aanpassen', 'e.g. Rotterdam': 'bijv. Rotterdam', 'Distance': 'Afstand', 'Name (optional)': 'Naam (mag leeg)', 'Race date': 'Datum wedstrijd',
+  'Goal time ({f})': 'Doeltijd ({f})', 'Runs per week': 'Hoe vaak per week', '{n}× a week': '{n}× per week', 'Rather not on the weekend': 'Liefst niet in het weekend',
+  'Where are you now?': 'Waar sta je nu?', 'Recent race or test times, as far as you know them. They set your paces.': 'Recente tijden, voor zover je ze weet. Hiermee bepaalt de app je tempo’s.',
+  'half': 'halve', 'marathon': 'marathon', 'km/week now': 'km/week nu', 'longest km, last month': 'langste km, laatste maand',
+  'Make my plan': 'Maak schema', 'Goal removed': 'Doel verwijderd', 'Remove goal': 'Doel verwijderen', 'Pick a race date at least a week away.': 'Kies een wedstrijddatum minstens een week vooruit.',
+  'Fill in a goal time, or pick “Finish”.': 'Vul een doeltijd in, of kies “Uitlopen”.', 'Plan updated': 'Schema bijgewerkt', 'Your plan is ready': 'Je schema staat klaar',
+  'Km per week': 'Km per week', 'now': 'nu', 'lighter week': 'lichtere week', 'taper + race': 'afbouw + wedstrijd', 'Longest': 'Langste', 'Easy share': 'Rustig',
+  'The plan adjusts every week to what you actually ran. Weeks ahead assume you do the long runs as planned.': 'Het schema past zich elke week aan op wat je echt liep. De weken vooruit gaan ervan uit dat je de lange duurlopen doet zoals gepland.',
+  'Wk {i}': 'Wk {i}', 'run': 'gelopen', 'Long run + race pace': 'Lange duurloop + racetempo', 'Tempo run': 'Tempoloop', 'Easy + strides': 'Rustig + versnellingen',
+  'Fartlek': 'Fartlek', 'Hill repeats': 'Heuveltraining', 'Race': 'Wedstrijd', 'Half marathon': 'Halve marathon', 'Marathon': 'Marathon', 'Time goal': 'Tijd',
+});
+Object.assign(NL, { 'Still this week': 'Nog deze week' });
+Object.assign(NL, { 'about {n} min': 'ca. {n} min', 'easy jog': 'rustig dribbelen' });

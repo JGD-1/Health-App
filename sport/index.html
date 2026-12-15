@@ -22,6 +22,7 @@
 
   <main>
     <section class="view" id="view-train"></section>
+    <section class="view" id="view-run" hidden></section>
     <section class="view" id="view-workout" hidden></section>
     <section class="view" id="view-log" hidden></section>
     <section class="view" id="view-skills" hidden></section>
@@ -30,6 +31,7 @@
 
   <nav class="tabbar">
     <button data-view="train" class="active"><span class="ti"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 6.5v11M17.5 6.5v11M3.5 9v6M20.5 9v6M6.5 12h11"/></svg></span><span data-t>Training</span></button>
+    <button data-view="run"><span class="ti"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="14" cy="4" r="2"/><path d="M8 21l3-6 3 2v5M6 11l3-3 4 1 2 4 3 1M11 15l-1-5"/></svg></span><span data-t>Running</span></button>
     <button data-view="log"><span class="ti"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="17" rx="3"/><path d="M3 9h18M8 2v4M16 2v4"/><path d="M7.5 13h2M11 13h2M14.5 13h2M7.5 16.5h2M11 16.5h2"/></svg></span><span data-t>Log</span></button>
     <button data-view="skills"><span class="ti"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg></span><span data-t>Progress</span></button>
     <button data-view="settings"><span class="ti"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg></span><span data-t>Settings</span></button>
@@ -44,6 +46,8 @@
   <script src="exercises.js"></script>
   <script src="anim.js"></script>
   <script src="engine.js"></script>
+  <script src="runplan.js"></script>
+  <script src="run.js"></script>
   <script src="app.js"></script>
 </body>
 </html>

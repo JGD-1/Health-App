@@ -3,7 +3,7 @@
 'use strict';
 ANIM.style.v = 'solid'; // calm body-shape figures (v4)
 
-const APP_VERSION = '5.1.1';
+const APP_VERSION = '5.2.0';
 const SCHEMA = 1;
 const TRACKER_LS = 'daily-log-state'; // Dagtracker's data (same web address, so readable here)
 const TRACKER_INBOX = 'dagtracker-sport-inbox'; // days the tracker should mark as "sport: yes"
@@ -166,17 +166,18 @@ function testText(ex) {
 let view = 'train';
 function setView(v) {
   view = v;
-  for (const name of ['train', 'workout', 'log', 'skills', 'settings']) $(`#view-${name}`).hidden = name !== v;
-  document.querySelectorAll('.tabbar button').forEach((b) => b.classList.toggle('active', b.dataset.view === v || (v === 'workout' && b.dataset.view === 'train')));
+  for (const name of ['train', 'run', 'workout', 'log', 'skills', 'settings']) $(`#view-${name}`).hidden = name !== v;
+  document.querySelectorAll('.tabbar button').forEach((b) => b.classList.toggle('active', b.dataset.view === v || (v === 'workout' && b.dataset.view === (state.active && state.active.plan.run && state.active.plan.run.goal ? 'run' : 'train'))));
   render();
   window.scrollTo(0, 0);
 }
 function render() {
   applyStatic();
   state.trackerWeight = readTrackerWeight();
-  $('#title').textContent = view === 'workout' && state.active ? planTitle(state.active.plan) : tr({ train: 'Training', workout: 'Training', log: 'Log', skills: 'Progress', settings: 'Settings' }[view]);
+  $('#title').textContent = view === 'workout' && state.active ? planTitle(state.active.plan) : tr({ train: 'Training', run: 'Running', workout: 'Training', log: 'Log', skills: 'Progress', settings: 'Settings' }[view]);
   $('#lvlChip').textContent = tr('Level {n}', { n: characterLevel(state) });
   if (view === 'train') renderTrain();
+  else if (view === 'run') renderRunTab();
   else if (view === 'workout') renderWorkout();
   else if (view === 'log') renderLog();
   else if (view === 'skills') renderSkills();
@@ -184,7 +185,7 @@ function render() {
 }
 function planTitle(p) {
   const k = p.kind === 'run' ? tr('Run') : p.fixed ? tr('Base') : p.mode === 'gym' ? tr('Gym') : p.mode === 'home' ? tr('Home') : tr('Bodyweight');
-  return `${k} · ${p.minutes} min`;
+  return p.kind === 'run' && p.run.goal ? `${runTypeName(p.run.type)}` : `${k} · ${p.minutes} min`;
 }
 
 /* ---------- Train (home screen) ---------- */
@@ -263,7 +264,7 @@ function relDay(k) {
   return tr('{n} days ago', { n: d });
 }
 function kindLabel(w) {
-  if (w.kind === 'run') return tr({ runwalk: 'Run-walk', easy: 'Easy run', intervals: 'Intervals', long: 'Long run' }[w.run && w.run.type] || 'Run');
+  if (w.kind === 'run') return runTypeName(w.run && w.run.type);
   if (w.kind === 'other') return w.what || tr('Other sport');
   return w.place === 'home' ? tr('Home workout') : w.kind === 'gym' ? tr('Gym') : tr('Bodyweight');
 }
@@ -804,6 +805,7 @@ function alternatives(ex, mode) {
 function elapsedMin(a) { return a.started ? Math.max(1, Math.round((Date.now() - new Date(a.started)) / 60000)) : a.plan.estimate || a.plan.minutes; }
 function openFinishSheet() {
   const a = state.active;
+  if (a.plan.kind === 'run' && a.plan.run.goal) return openRunLog({ active: a });
   const done = a.plan.kind === 'run' ? true : a.plan.blocks.some((b) => b.items.some((it) => it.sets.some((s) => s.done)));
   let effort = 2;
   const min = el('input', { type: 'number', inputmode: 'numeric', value: Math.min(180, elapsedMin(a)) });
@@ -911,7 +913,7 @@ function openDiscardSheet() {
 }
 
 /* ---------- run session with a segment timer ---------- */
-const SEG_LABEL = { walk: 'Walk', run: 'Run', easy: 'Easy', hard: 'Hard' };
+const SEG_LABEL = { walk: 'Walk', run: 'Run', easy: 'Easy running', hard: 'Fast', warm: 'Warm up', cool: 'Cool down', tempo: 'Tempo', mp: 'Race pace', rest: 'Jog' };
 function runPos(a) {
   const segs = a.plan.run.segments;
   const r = a.run;
@@ -923,8 +925,8 @@ function runPos(a) {
 }
 function renderRun(root, a) {
   const p = a.plan, segs = p.run.segments;
-  const typeName = tr({ runwalk: 'Run-walk', easy: 'Easy run', intervals: 'Intervals', long: 'Long run' }[p.run.type]);
-  const ex = EX_BY_ID[{ runwalk: 'EX104', easy: 'EX105', intervals: 'EX106', long: 'EX108' }[p.run.type]];
+  const typeName = runTypeName(p.run.type);
+  const ex = EX_BY_ID[{ runwalk: 'EX104', easy: 'EX105', intervals: 'EX106', long: 'EX108' }[p.run.type] || (['long', 'longmp', 'race'].includes(p.run.type) ? 'EX108' : ['easy', 'strides'].includes(p.run.type) ? 'EX105' : 'EX106')];
   const notes = (p.notes || []).map((n) => {
     if (n.k === 'capped') return tr('Shortened to {to} min: never more than 10% longer than your longest run of the last 30 days ({l} min).', { to: n.to, l: n.longest });
     if (n.k === 'beginnercap') return tr('Beginner programme: sessions last about 30 min.');
@@ -935,7 +937,7 @@ function renderRun(root, a) {
   }).filter(Boolean);
   const total = segs.reduce((x, s) => x + s.s, 0);
   root.append(el('div', { class: 'card' },
-    el('div', { class: 'run-head' }, photo(ex, 'sm'), el('div', {}, el('b', {}, typeName), el('div', { class: 'muted small' }, `${Math.round(total / 60)} min · ${exCue(ex)}`))),
+    el('div', { class: 'run-head' }, photo(ex, 'sm'), el('div', {}, el('b', {}, typeName), el('div', { class: 'muted small' }, p.run.goal ? `${fmtKm(p.run.goal.km)} km · ${tr('about {n} min', { n: Math.round(total / 60) })}` : `${Math.round(total / 60)} min · ${exCue(ex)}`))),
     notes.map((n) => el('p', { class: 'note' }, n))));
   const pos = runPos(a);
   const cur = segs[Math.min(pos.i, segs.length - 1)];
@@ -943,6 +945,7 @@ function renderRun(root, a) {
   const big = el('div', { class: 'card runner ' + (finished ? 'fin' : cur.k) },
     el('div', { class: 'r-what', id: 'rWhat' }, finished ? tr('Done!') : tr(SEG_LABEL[cur.k])),
     el('div', { class: 'r-time', id: 'rTime' }, mmss(finished ? 0 : pos.left)),
+    !finished && (cur.pace || (p.run.goal && state.runGoal)) ? el('div', { class: 'r-pace' }, cur.pace ? `${mmss(cur.pace)} /km` : cur.k === 'rest' ? tr('easy jog') : `${easyRange(paces(state.runGoal))} /km`) : null,
     el('div', { class: 'r-next', id: 'rNext' }, nextText(segs, pos.i)),
     el('div', { class: 'r-bar' }, el('div', { id: 'rFill', style: `width:${100 * Math.min(1, pos.elapsed / total)}%` })),
     el('div', { class: 'r-tot muted small', id: 'rTot' }, `${mmss(pos.elapsed)} / ${mmss(total)}`),
@@ -1031,7 +1034,7 @@ function renderLog() {
       weeks[wk].slice().reverse().map((w) => el('button', { class: 'logrow', onclick: () => openLogItem(w) },
         el('span', { class: 'li-ic' }, w.kind === 'run' ? '🏃' : w.kind === 'other' ? '⚽' : w.place === 'home' ? '🏠' : '🏋️'),
         el('span', { class: 'li-t' }, el('b', {}, kindLabel(w)), el('small', {}, fmtDate(w.date))),
-        el('span', { class: 'li-m' }, `${w.minutes} min`, el('small', {}, tr(['', 'Easy', 'Moderate', 'Hard'][w.effort] || '')))))));
+        w.run && w.run.km && w.run.sec ? el('span', { class: 'li-m' }, `${fmtKm(w.run.km)} km`, el('small', {}, `${fmtPace(w.run.sec / w.run.km)} /km`)) : el('span', { class: 'li-m' }, `${w.minutes} min`, el('small', {}, tr(['', 'Easy', 'Moderate', 'Hard'][w.effort] || '')))))));
   }
 }
 function openLogItem(w) {
@@ -1043,14 +1046,16 @@ function openLogItem(w) {
       kids.push(el('div', { class: 'logex' }, el('b', {}, exName(ex)), el('span', {}, done.map((s) => (s.kg ? `${fmtKg(s.kg)}×` : '') + s.reps + (isTimed(ex) ? 's' : '')).join(' · '))));
     }
   }
-  if (w.run) kids.push(el('p', {}, compactSegs(w.run.segments).join(', ') + (w.run.km ? ` · ${fmtKg(w.run.km)} km` : '')));
+  if (w.run && w.run.sec && w.run.km) kids.push(el('div', { class: 'stat3' }, el('div', {}, 'Km', el('b', {}, fmtKm(w.run.km))), el('div', {}, tr('Time'), el('b', {}, fmtDur(w.run.sec))), el('div', {}, tr('Pace'), el('b', {}, fmtPace(w.run.sec / w.run.km)))),
+    w.run.feel ? el('p', { class: 'muted small' }, tr('Felt: {f}', { f: tr((FEELS.find((f) => f[0] === w.run.feel) || ['', ''])[1]).toLowerCase() })) : null);
+  else if (w.run) kids.push(el('p', {}, compactSegs(w.run.segments || []).join(', ') + (w.run.km ? ` · ${fmtKg(w.run.km)} km` : '')));
   let armed = false;
   const del = el('button', { class: 'btn danger', onclick: () => {
     if (!armed) { armed = true; del.textContent = tr('Tap again to delete'); return; }
     state.workouts = state.workouts.filter((x) => x.id !== w.id); save(true); closeSheet(); render(); toast(tr('Deleted'));
   } }, tr('Delete'));
   kids.push(el('div', { class: 'sheet-actions' }, el('button', { class: 'btn', onclick: closeSheet }, tr('Close')),
-    w.items || w.kind !== 'run' ? el('button', { class: 'btn', onclick: () => openEditWorkout(w) }, tr('Edit')) : null, del));
+    w.items || w.kind !== 'run' ? el('button', { class: 'btn', onclick: () => openEditWorkout(w) }, tr('Edit')) : w.run && w.run.sec ? el('button', { class: 'btn', onclick: () => openRunLog({ edit: w }) }, tr('Edit')) : null, del));
   openSheet(el('div', {}, kids));
 }
 // Change a saved workout afterwards: minutes, effort, and every set's weight / reps / done
