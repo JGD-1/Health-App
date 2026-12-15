@@ -934,3 +934,6 @@ h3 { font-family: var(--cond); font-stretch: 70%; font-weight: 800; text-transfo
 .srow .sdel { display: none; }
 .srow.swiped .sdel { display: block; }
 .pill, .nx, .cell, .wk-stats b, .stat3 b { text-shadow: none; }
+button.ex-row { width: 100%; background: none; border: 0; border-top: 1px solid var(--line); text-align: left; color: inherit; font: inherit; cursor: pointer; }
+.today .ex-list button.ex-row:first-child { border-top: 0; }
+.ex-row .info { font-style: normal; color: var(--accent); font-size: .85em; }

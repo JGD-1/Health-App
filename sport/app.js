@@ -3,7 +3,7 @@
 'use strict';
 ANIM.style.v = 'solid'; // calm body-shape figures (v4)
 
-const APP_VERSION = '5.0.0';
+const APP_VERSION = '5.0.1';
 const SCHEMA = 1;
 const TRACKER_LS = 'daily-log-state'; // Dagtracker's data (same web address, so readable here)
 const TRACKER_INBOX = 'dagtracker-sport-inbox'; // days the tracker should mark as "sport: yes"
@@ -221,7 +221,7 @@ function todayCard() {
       const ex = EX_BY_ID[it.ex];
       const r = parseReps(ex.x);
       const sets = `${it.sets.length}×${it.target}${r.unit === 's' ? ' s' : ''}`;
-      return el('div', { class: 'ex-row' }, el('span', {}, exName(ex)), el('span', {}, it.kg ? `${fmtKg(it.kg)} kg · ${sets}` : sets, it.note === 'up' ? el('em', { class: 'upa' }, ' ↑') : null));
+      return el('button', { class: 'ex-row', onclick: () => openExercise(ex) }, el('span', {}, exName(ex), el('em', { class: 'info' }, ' ⓘ')), el('span', {}, it.kg ? `${fmtKg(it.kg)} kg · ${sets}` : sets, it.note === 'up' ? el('em', { class: 'upa' }, ' ↑') : null));
     });
   return el('div', { class: 'card today' },
     el('div', { class: 'lbl' }, tr('Today')),
@@ -732,9 +732,16 @@ function historyChart(hist, weighted) {
 function openExercise(ex, it, bi, ii) {
   const hist = exHistory(ex.id);
   const kids = [el('h3', {}, exName(ex))];
+  kids.push(photo(ex, 'big'), el('p', {}, exCue(ex)),
+    el('p', {}, el('a', { class: 'vid', href: videoUrl(ex), target: '_blank', rel: 'noopener' }, tr('Watch how') + ' ↗')),
+    el('div', { class: 'facts' },
+      el('div', {}, el('b', {}, tr('Equipment')), tr(ex.e)),
+      ex.l ? el('div', {}, el('b', {}, tr('Ladder')), `${ladderName(ex.l)} · ${ex.lv}`) : null,
+      ex.up ? el('div', { class: 'wide' }, el('b', {}, tr('Level-up test')), testText(ex)) : null));
+  kids.push(el('div', { class: 'lbl' }, tr('Your history')));
   if (hist.length) {
     const best = hist.reduce((b, h) => { for (const s of h.sets) { const v = ex.w ? e1rm(Number(s.kg) || 0, Number(s.reps) || 0) : Number(s.reps) || 0; if (!b || v > b.v) b = { v, s }; } return b; }, null);
-    kids.push(el('div', { class: 'lbl' }, ex.w ? tr('Heaviest weight') : tr('Most reps')), historyChart(hist, !!ex.w),
+    kids.push(historyChart(hist, !!ex.w),
       el('div', { class: 'stat3' },
         el('div', {}, ex.w ? tr('Heaviest') : tr('Most reps'), el('b', {}, ex.w ? fmtKg(Math.max(...hist.map((h) => h.top))) + ' kg' : String(Math.max(...hist.map((h) => h.reps))))),
         el('div', {}, tr('Best set'), el('b', {}, ex.w ? `${fmtKg(best.s.kg)}×${best.s.reps}` : String(best.s.reps))),
@@ -742,12 +749,7 @@ function openExercise(ex, it, bi, ii) {
       el('div', { class: 'lbl' }, tr('Earlier sessions')),
       el('div', { class: 'hist' }, hist.slice(-8).reverse().map((h) => el('div', {}, el('span', {}, fmtDate(h.date)), el('b', {}, (ex.w && h.top ? fmtKg(h.top) + ' × ' : '') + h.sets.map((s) => s.reps).join(' · '))))));
   } else kids.push(el('p', { class: 'muted small' }, tr('Your history for this exercise shows up here after your first session.')));
-  kids.push(el('div', { class: 'lbl' }, tr('How to')), photo(ex, 'big'), el('p', {}, exCue(ex)),
-    el('p', {}, el('a', { class: 'vid', href: videoUrl(ex), target: '_blank', rel: 'noopener' }, tr('Watch how') + ' ↗')),
-    el('div', { class: 'facts' },
-      el('div', {}, el('b', {}, tr('Equipment')), tr(ex.e)),
-      ex.l ? el('div', {}, el('b', {}, tr('Ladder')), `${ladderName(ex.l)} · ${ex.lv}`) : null,
-      ex.up ? el('div', { class: 'wide' }, el('b', {}, tr('Level-up test')), testText(ex)) : null));
+
   if (it && state.active) {
     const alts = (it.alts ? it.alts.map((id) => EX_BY_ID[id]).filter(Boolean) : alternatives(ex, state.active.plan.mode)).filter((x) => x.id !== ex.id);
     if (alts.length) {
