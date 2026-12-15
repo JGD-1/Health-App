@@ -2,7 +2,7 @@
    Data lives on the phone (IndexedDB + localStorage mirror). Partner sync plugs in via the Sync object. */
 'use strict';
 
-const APP_VERSION = '2.7.1';
+const APP_VERSION = '2.7.2';
 const VAPID_PUBLIC = 'BGDrlOvXvSGbsm_TN3JPTtLm4LiTMAoMRHi9E4iH0XVlDueHdl6VzO3bSB5c0_e1-2YoR3lvN3E2YDiEtw1mMgk';
 const SUPABASE_URL = 'https://fvwdcyucxiiycdefqxtf.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_XwWKCUSP5-DFqJD-Q9ZUpw_KeYwGibY'; // public key; data is protected by each phone's secret key
@@ -175,6 +175,8 @@ const Sync = {
       state.sync.shareWeight = !!me.share_weight;
       const rem = await rpc('tracker_get_reminders', { p_secret: secret });
       if (rem) Object.assign(state.settings.reminders, { daily_on: rem.daily_on, daily_time: rem.daily_time, weight_on: rem.weight_on, weight_dow: rem.weight_dow, weight_time: rem.weight_time });
+      // Keep the push address fresh: Chrome can replace it at any time, and the old one then stops working.
+      if (rem && (rem.daily_on || rem.weight_on)) refreshPush().catch(() => {});
       // 3. download own changes (other phone / reinstall) and the partner's days
       const res = await rpc('tracker_pull', { p_secret: secret, p_since: state.sync.lastPull });
       for (const r of res.mine) {
@@ -707,6 +709,14 @@ function b64ToBytes(b64) {
 async function ensurePush() {
   const perm = await Notification.requestPermission();
   if (perm !== 'granted') throw new Error(tr('Notifications are blocked. Allow them in Android Settings → Apps → Daily Tracker → Notifications.'));
+  const reg = await navigator.serviceWorker.ready;
+  let sub = await reg.pushManager.getSubscription();
+  if (!sub) sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64ToBytes(VAPID_PUBLIC) });
+  await rpc('tracker_save_push', { p_secret: state.sync.secret, p_sub: sub.toJSON() });
+}
+// Silent version for app start: never asks for permission, just re-saves the current (or a new) subscription.
+async function refreshPush() {
+  if (!pushSupported() || Notification.permission !== 'granted' || !state.sync.secret) return;
   const reg = await navigator.serviceWorker.ready;
   let sub = await reg.pushManager.getSubscription();
   if (!sub) sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64ToBytes(VAPID_PUBLIC) });
