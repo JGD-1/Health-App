@@ -996,3 +996,42 @@ button.ex-row { width: 100%; background: none; border: 0; border-top: 1px solid 
 .pwk.open .rtag { background: #fff; }
 .rtag.y { background: var(--sig); } .rtag.g { background: var(--accent); color: #fff; }
 .tabbar button { letter-spacing: .02em; font-size: .64rem; padding-left: 0; padding-right: 0; }
+
+/* v5.4: Hardlopen week + month view */
+.seg2 { display: grid; grid-template-columns: 1fr 1fr; border: 2px solid var(--ink); border-radius: 6px; overflow: hidden; margin: 0 0 12px; }
+.seg2 button { border: 0; background: none; padding: 9px; font-family: var(--cond); font-stretch: 80%; font-weight: 800; text-transform: uppercase; font-size: .9rem; color: var(--ink); cursor: pointer; border-radius: 0; }
+.seg2 button.on { background: var(--ink); color: #fff; }
+.wnav { display: flex; justify-content: space-between; align-items: center; }
+.wnav .lbl { margin: 2px 0; }
+.wnav .lnk { font-size: 1.5rem; padding: 0 10px; color: var(--ink); }
+.wnav .lnk:disabled { opacity: .2; }
+.wrow { display: grid; grid-template-columns: 46px 1fr auto; gap: 10px; align-items: center; width: 100%; padding: 10px 0; background: none; border: 0; border-top: 1px solid var(--line); text-align: left; color: var(--text); font: 500 .95rem "Archivo", sans-serif; cursor: pointer; }
+.wrow .dd { font-family: var(--cond); font-stretch: 70%; font-weight: 800; font-size: 1.1rem; text-transform: uppercase; line-height: 1; }
+.wrow .dd small { display: block; font: 500 .7rem "Archivo", sans-serif; color: var(--muted); text-transform: none; margin-top: 2px; }
+.wrow b { font-weight: 600; }
+.wrow small { display: block; color: var(--muted); font-size: .78rem; margin-top: 1px; }
+.wrow .v { font-family: var(--cond); font-stretch: 75%; font-weight: 800; font-size: 1.1rem; white-space: nowrap; }
+.wrow.rest { color: var(--muted); cursor: default; }
+.wrow.rest .v { font: 500 .8rem "Archivo", sans-serif; }
+.wrow.now { background: var(--accent-soft); margin: 0 -16px; padding-left: 16px; padding-right: 16px; width: calc(100% + 32px); }
+.wrow.missed { opacity: .5; } .wrow.done b { color: var(--muted); }
+.rmonth { margin-bottom: 12px; }
+.rmonth .mh { display: flex; justify-content: space-between; align-items: center; margin: 2px 0 8px; }
+.rmonth .mh b { font-family: var(--cond); font-stretch: 65%; font-weight: 800; font-size: 1.6rem; text-transform: uppercase; }
+.rmonth .mh .lnk { font-size: 1.5rem; padding: 0 10px; color: var(--ink); }
+.cal { display: grid; grid-template-columns: repeat(7, 1fr); gap: 3px; }
+.cal .h { font-family: var(--cond); font-stretch: 85%; font-weight: 700; font-size: .65rem; letter-spacing: .08em; color: var(--muted); text-align: center; padding: 2px 0; }
+.cal .c { background: var(--card); border-radius: 4px; min-height: 62px; padding: 3px; position: relative; display: flex; flex-direction: column; gap: 2px; cursor: pointer; }
+.cal .c .n { font-family: var(--cond); font-stretch: 75%; font-weight: 800; font-size: .82rem; }
+.cal .c.o { opacity: .4; } .cal .c.t { box-shadow: inset 0 0 0 2px var(--ink); }
+.cal .wk { position: absolute; right: 3px; top: 3px; font-size: .55rem; color: var(--muted); font-weight: 700; }
+.cal .r { margin-top: auto; border-radius: 3px; padding: 2px 3px; font-family: var(--cond); font-stretch: 72%; font-weight: 800; font-size: .7rem; line-height: 1.1; border: 1.5px solid var(--ink); background: #fff; color: var(--ink); hyphens: manual; }
+.cal .r + .r { margin-top: 0; }
+.cal .r.q { border-color: var(--accent); color: var(--accent); }
+.cal .r.l { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); }
+.cal .r.race { background: var(--accent); border-color: var(--accent); color: #fff; }
+.cal .r.d { background: var(--ink); border-color: var(--ink); color: #fff; }
+.cal .r.miss { opacity: .45; }
+.rmonth .rleg { display: flex; gap: 12px; flex-wrap: wrap; font-size: .72rem; color: var(--muted); margin: 8px 0 4px; }
+.rmonth .rleg i { display: inline-block; width: 10px; height: 10px; margin-right: 4px; vertical-align: -1px; border-radius: 1px; }
+.dsh { font-size: 1.5rem !important; }

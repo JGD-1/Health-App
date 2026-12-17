@@ -287,3 +287,15 @@ Object.assign(NL, {
   'Never more than 10% longer than your longest run of the last 30 days. Lower injury risk, shorter long runs.': 'Nooit meer dan 10% langer dan je langste loop van de afgelopen 30 dagen. Minder blessurerisico, kortere lange duurlopen.',
   'Long run': 'Lange duurloop',
 });
+Object.assign(NL, {
+  'Week': 'Week', 'Month': 'Maand', 'Rest': 'Rust', 'missed': 'gemist', 'No plan for this week.': 'Geen schema voor deze week.',
+  'Other day': 'Andere dag', 'Rest day. Want to run today anyway? Tap a run and move it to today.': 'Rustdag. Toch vandaag lopen? Tik op een loop en verplaats hem naar vandaag.',
+  'Weeks ahead are an estimate: the plan adjusts to what you run.': 'Weken vooruit zijn een schatting: het schema past zich aan op wat je loopt.',
+  'Move to': 'Verplaats naar', 'Move': 'Verplaatsen', 'Moved': 'Verplaatst',
+  '{what} is on that day; they swap days.': 'Op die dag staat {what}; ze ruilen van dag.',
+  'Right next to your long run. Possible, but keep one of them relaxed.': 'Vlak naast je lange duurloop. Kan, maar doe er dan één rustig.',
+  'Interval': 'Interval', 'Long': 'Lang', 'Long + RP': 'Lang + RT', 'Easy run (short)': 'Rustig', 'Strides': 'Versn.', 'Hills': 'Heuvels',
+  'done': 'gedaan', 'fast': 'snel', 'long run': 'lange duurloop', 'easy / race pace': 'rustig / racetempo',
+  'Tap a day for the details. Weeks ahead are an estimate: the plan adjusts to what you run.': 'Tik een dag voor de details. Weken vooruit zijn een schatting: het schema past zich aan op wat je loopt.',
+});
+Object.assign(NL, { 'Race pace (short)': 'Race\u00adtempo' });

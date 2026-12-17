@@ -102,9 +102,10 @@ function renderRunTab() {
     return;
   }
   root.append(goalCard(g, info, pc));
-  const wk = weekKey(today);
-  const plan = weekPlan(state, g, wk, today);
-  if (plan) root.append(weekRunsCard(g, plan, pc, today));
+  root.append(el('div', { class: 'seg2' },
+    el('button', { class: runView === 'week' ? 'on' : '', onclick: () => { runView = 'week'; render(); } }, tr('Week')),
+    el('button', { class: runView === 'month' ? 'on' : '', onclick: () => { runView = 'month'; render(); } }, tr('Month'))));
+  root.append(runView === 'month' ? monthCard(g, pc, today) : weekCalCard(g, pc, today));
   root.append(el('button', { class: 'btn wide ghost', onclick: () => openPlanSheet() }, tr('See the whole plan')));
   root.append(el('button', { class: 'linkbtn', onclick: () => openRunLog({}) }, tr('Ran something else? Log a run')));
 }
@@ -387,4 +388,182 @@ function openPlanSheet() {
   };
   planOpenWk = null;
   draw();
+}
+
+
+/* ---------- week and month view (v5.4): every run on a day ---------- */
+let runView = 'week', weekOff = 0, monthOff = 0;
+const SHORT_NAMES = { intervals: 'Interval', tempo: 'Tempo', mp: 'Race pace (short)', long: 'Long', longmp: 'Long', easy: 'Easy run (short)', strides: 'Strides', race: 'Race', fartlek: 'Fartlek', hills: 'Hills', free: 'Run' };
+// Default days: Mon/Wed/Fri (+Tue) without weekend runs, else Tue/Thu/Sun (+Wed). Long run last, hard runs not back to back.
+function slotDays(g) { return g.noWeekend ? { q: 0, e: 1, m: 2, l: 4 } : { q: 1, e: 2, m: 3, l: 6 }; }
+// Put the week's runs on days: done runs on the day you ran them, moved runs where you put them,
+// and runs whose day has passed onto the free days left this week.
+function placeRuns(g, plan, today) {
+  const wk = plan.wk, off = slotDays(g), moves = (g.moves || {})[wk] || {};
+  const tk = dayKey(today), cur = weekKey(today) === wk;
+  const items = [], skipped = [];
+  for (const r of plan.runs) {
+    if (r.done) { items.push({ date: r.done.date, r }); continue; }
+    if (r.skip) { skipped.push(r); continue; }
+    let date = r.slot === 'race' ? g.date : moves[r.slot] || addDays(wk, r.slot === 'race' ? 6 : off[r.slot]);
+    if (plan.phase === 'race' && r.slot !== 'race' && date >= g.date) date = addDays(g.date, r.slot === 'q' ? -5 : -3);
+    items.push({ date, r });
+  }
+  for (const x of plan.extra || []) items.push({ date: x.date, extra: x });
+  if (cur) {
+    const overdue = items.filter((it) => it.r && !it.r.done && it.r.slot !== 'race' && it.date < tk);
+    if (overdue.length) {
+      const taken = new Set(items.filter((it) => !overdue.includes(it)).map((it) => it.date));
+      const free = [], loose = [];
+      for (let d = tk; weekKey(parseDay(d)) === wk; d = addDays(d, 1)) {
+        if (taken.has(d)) continue;
+        const we = [0, 6].includes(parseDay(d).getDay());
+        (g.noWeekend && we ? loose : free).push(d);
+      }
+      const days = free; // weekend days only when you move a run there yourself
+      overdue.sort((a, b) => SLOT_PRIORITY[a.r.slot] - SLOT_PRIORITY[b.r.slot]);
+      const chosen = days.slice(0, overdue.length).sort();
+      // keep the long run on the last of the chosen days
+      const order = overdue.slice().sort((a, b) => (a.r.slot === 'l') - (b.r.slot === 'l'));
+      order.forEach((it, j) => { if (chosen[j]) { it.date = chosen[j]; it.shifted = true; } else { items.splice(items.indexOf(it), 1); skipped.push(it.r); } });
+    }
+  }
+  return { items, skipped };
+}
+function dayLabel(k) { return parseDay(k).toLocaleDateString(LOC(), { weekday: 'short' }).replace('.', ''); }
+function weekPlanAt(g, wk, today, weeks) {
+  if (wk === weekKey(today)) return weekPlan(state, g, wk, today);
+  const w = (weeks || projectPlan(state, g, today)).find((x) => x.wk === wk);
+  return w ? { wk, i: w.i, total: weeksInfo(g, today).total, phase: w.phase, light: w.light, runs: w.runs, extra: runsOf(state).filter((x) => weekKey(x.date) === wk && !w.runs.some((r) => r.done === x)), notes: [], km: w.planned } : null;
+}
+function weekCalCard(g, pc, today) {
+  const info = weeksInfo(g, today);
+  const curWk = weekKey(today);
+  const wk = addDays(curWk, weekOff * 7);
+  const plan = weekPlanAt(g, wk, today);
+  const tk = dayKey(today);
+  const head = el('div', { class: 'wnav' },
+    el('button', { class: 'lnk', onclick: () => { weekOff--; render(); }, disabled: info.idx + weekOff <= 1 }, '‹'),
+    el('span', { class: 'lbl' }, plan ? tr('Week {i} of {n}', { i: plan.i, n: plan.total }) + ' · ' + fmtDate(wk, { day: 'numeric', month: 'short' }) : fmtDate(wk, { day: 'numeric', month: 'short' })),
+    el('button', { class: 'lnk', onclick: () => { weekOff++; render(); }, disabled: info.idx + weekOff >= info.total }, '›'));
+  if (!plan) return el('div', { class: 'card rweek' }, head, el('p', { class: 'muted small' }, tr('No plan for this week.')));
+  const { items, skipped } = placeRuns(g, plan, today);
+  const ranKm = runsOf(state).filter((w) => weekKey(w.date) === wk).reduce((a, w) => a + runKm(w), 0);
+  const tag = plan.phase === 'race' ? tr('Race week') : plan.light ? tr('Lighter week') : plan.phase === 'taper' ? tr('Taper') : null;
+  const rows = [];
+  let todayRun = null;
+  for (let j = 0; j < 7; j++) {
+    const d = addDays(wk, j);
+    const here = items.filter((it) => it.date === d);
+    const dd = el('span', { class: 'dd' }, dayLabel(d), el('small', {}, fmtDate(d, { day: 'numeric', month: 'short' })));
+    if (!here.length) { rows.push(el('div', { class: 'wrow rest' + (d === tk ? ' now' : '') }, dd, el('span', {}, tr('Rest')), el('span', { class: 'v' }, d === tk ? tr('today') : ''))); continue; }
+    for (const it of here) {
+      if (it.extra) { rows.push(el('button', { class: 'wrow' + (d === tk ? ' now' : ''), onclick: () => openLogItem(it.extra) }, dd, el('span', {}, el('i', { class: 'rtick' }, '✓'), ' ', el('b', {}, tr('Extra run'))), el('span', { class: 'v' }, `${fmtKm(runKm(it.extra))} km`))); continue; }
+      const r = it.r, done = r.done, missed = !done && d < tk;
+      if (!done && d === tk) todayRun = r;
+      const sub = done ? `${done.run.sec && done.run.km ? fmtPace(done.run.sec / done.run.km) + ' /km' : ''}${done.run.feel ? ' · ' + tr((FEELS.find((f) => f[0] === done.run.feel) || ['', ''])[1]).toLowerCase() : ''}` : missed ? tr('missed') : runSub(r, pc);
+      rows.push(el('button', { class: 'wrow' + (d === tk ? ' now' : '') + (missed ? ' missed' : '') + (done ? ' done' : ''), onclick: () => (done ? openLogItem(done) : openDaySheet(g, plan, r, d, today)) },
+        dd, el('span', {}, done ? el('i', { class: 'rtick' }, '✓') : null, done ? ' ' : null, el('b', {}, runTypeName(r.type) + (r.eased ? ' · ' + tr('eased') : '')), el('small', {}, sub)),
+        el('span', { class: 'v' }, `${fmtKm(done ? runKm(done) : r.km)} km`)));
+    }
+  }
+  for (const r of skipped) rows.push(el('div', { class: 'wrow rest' }, el('span', { class: 'dd' }, '–'), el('span', {}, el('b', {}, runTypeName(r.type)), el('small', {}, tr('skip this week'))), el('span', { class: 'v' }, `${fmtKm(r.km)} km`)));
+  const isCur = wk === curWk;
+  const box = isCur && todayRun ? [
+    el('div', { class: 'rzone' },
+      el('b', {}, runSub(todayRun, pc).split(' · ')[0]),
+      el('ol', { class: 'steps' }, runSteps(todayRun, pc).map((t) => el('li', {}, t))),
+      el('span', { class: 'small' }, tr('About {t} in total', { t: fmtDur(todayRun.sec) }))),
+    el('button', { class: 'btn primary wide big go', onclick: () => startGoalRun(g, plan, todayRun) }, tr('Start {what}', { what: runTypeName(todayRun.type).toLowerCase() })),
+    el('div', { class: 'rbtns' }, el('button', { class: 'lnk', onclick: () => openRunLog({ planned: todayRun, wk }) }, tr('Already ran? Fill it in')),
+      el('button', { class: 'lnk', onclick: () => openDaySheet(g, plan, todayRun, tk, today) }, tr('Other day'))),
+  ] : isCur ? [el('p', { class: 'note' }, tr('Rest day. Want to run today anyway? Tap a run and move it to today.'))] : [];
+  return el('div', { class: 'card rweek' },
+    head,
+    el('div', { class: 'week-head' }, el('span', { class: 'muted small' }, tag || ''), el('span', { class: 'muted small' }, `${fmtKm(ranKm)} / ${fmtKm(plan.km)} km`)),
+    rows,
+    isCur ? plan.notes.filter((n) => n.k !== 'skip').map((n) => noteLine(n)).filter(Boolean).map((t) => el('p', { class: 'note' }, t)) : null,
+    !isCur && wk > curWk ? el('p', { class: 'muted small' }, tr('Weeks ahead are an estimate: the plan adjusts to what you run.')) : null,
+    box);
+}
+// One run on a day: what to do, start it, fill it in, or move it to another day this week
+function openDaySheet(g, plan, r, date, today) {
+  const pc = paces(g), wk = plan.wk, tk = dayKey(today), cur = weekKey(today) === wk;
+  const first = cur ? tk : wk;
+  const choices = [];
+  for (let d = first; weekKey(parseDay(d)) === wk; d = addDays(d, 1)) choices.push(d);
+  const { items } = placeRuns(g, plan, today);
+  const occupied = (d) => items.find((it) => it.date === d && it.r && it.r !== r && !it.r.done);
+  let pick = date;
+  const note = el('p', { class: 'muted small' });
+  const chips = el('div', { class: 'rchips' });
+  const longIt = items.find((it) => it.r && (it.r.slot === 'l') && it.r !== r);
+  const drawChips = () => {
+    chips.innerHTML = '';
+    choices.forEach((d) => chips.append(el('button', { class: 'rchip' + (pick === d ? ' on' : ''), onclick: () => { pick = d; drawChips(); } }, `${dayLabel(d)} ${parseDay(d).getDate()}`)));
+    const o = occupied(pick);
+    const hard = ['intervals', 'tempo', 'mp', 'fartlek', 'hills'].includes(r.type);
+    const nextToLong = longIt && Math.abs(daysBetween(longIt.date, pick)) === 1;
+    note.textContent = pick === date ? '' : o ? tr('{what} is on that day; they swap days.', { what: runTypeName(o.r.type) }) : hard && nextToLong ? tr('Right next to your long run. Possible, but keep one of them relaxed.') : '';
+  };
+  drawChips();
+  const doMove = () => {
+    g.moves = g.moves || {}; const mv = g.moves[wk] = Object.assign({}, g.moves[wk]);
+    const o = occupied(pick);
+    if (o && o.r.slot !== 'race') mv[o.r.slot] = date;
+    mv[r.slot] = pick;
+    state.runGoal = g; save(true); closeSheet(); render(); toast(tr('Moved'));
+  };
+  openSheet(el('div', {},
+    el('h3', {}, fmtDate(date, { weekday: 'long', day: 'numeric', month: 'long' })),
+    el('div', { class: 'today-head' }, el('b', { class: 'dsh' }, runTypeName(r.type)), el('span', {}, `${fmtKm(r.km)} km`)),
+    el('p', { class: 'muted small' }, runSub(r, pc)),
+    el('div', { class: 'rzone' }, el('ol', { class: 'steps' }, runSteps(r, pc).map((t) => el('li', {}, t))), el('span', { class: 'small' }, tr('About {t} in total', { t: fmtDur(r.sec) }))),
+    r.slot !== 'race' && choices.length > 1 ? [el('div', { class: 'lbl' }, tr('Move to')), chips, note,
+      el('button', { class: 'btn wide', onclick: () => { if (pick === date) { closeSheet(); return; } doMove(); } }, tr('Move'))] : null,
+    cur ? el('button', { class: 'btn primary wide big', onclick: () => { closeSheet(); startGoalRun(g, plan, r); } }, tr('Start {what}', { what: runTypeName(r.type).toLowerCase() })) : null,
+    el('div', { class: 'rbtns' },
+      cur ? el('button', { class: 'lnk', onclick: () => openRunLog({ planned: r, wk }) }, tr('Already ran? Fill it in')) : el('span', {}),
+      ['q', 'm', 'e'].includes(r.slot) ? el('button', { class: 'lnk', onclick: () => openSwapSheet(g, plan, r) }, tr('Other workout')) : null)));
+}
+function monthCard(g, pc, today) {
+  const base = new Date(today.getFullYear(), today.getMonth() + monthOff, 1);
+  const mStart = dayKey(base), mEnd = dayKey(new Date(base.getFullYear(), base.getMonth() + 1, 0));
+  const gridStart = weekKey(base);
+  const weeks = projectPlan(state, g, today);
+  const info = weeksInfo(g, today);
+  const tk = dayKey(today);
+  const byDay = {};
+  for (let w = gridStart; w <= mEnd; w = addDays(w, 7)) {
+    const plan = weekPlanAt(g, w, today, weeks);
+    if (plan) for (const it of placeRuns(g, plan, today).items) (byDay[it.date] = byDay[it.date] || []).push({ it, plan });
+  }
+  // runs logged outside the plan's weeks
+  for (const x of runsOf(state)) if (x.date >= gridStart && x.date <= addDays(mEnd, 7) && !(byDay[x.date] || []).some((y) => (y.it.r && y.it.r.done === x) || y.it.extra === x)) (byDay[x.date] = byDay[x.date] || []).push({ it: { date: x.date, extra: x } });
+  const cells = ['MA', 'DI', 'WO', 'DO', 'VR', 'ZA', 'ZO'].map((d, j) => el('div', { class: 'h' }, lang() === 'nl' ? d : ['MO', 'TU', 'WE', 'TH', 'FR', 'SA', 'SU'][j]));
+  let d = gridStart;
+  while (d <= mEnd || weekKey(parseDay(d)) === weekKey(parseDay(mEnd))) {
+    const list = byDay[d] || [];
+    const wkLbl = parseDay(d).getDay() === 1 ? (() => { const i = Math.round((parseDay(d) - weekStart(parseDay(g.created))) / WEEK_MS) + 1; return i >= 1 && i <= info.total ? el('span', { class: 'wk' }, `wk ${i}`) : null; })() : null;
+    const kids = list.slice(0, 2).map(({ it, plan }) => {
+      if (it.extra) return el('div', { class: 'r d' }, tr('Run'), ' ', fmtKm(runKm(it.extra)));
+      const r = it.r, done = r.done;
+      const cls = 'r' + (done ? ' d' : '') + (r.slot === 'race' ? ' race' : r.slot === 'l' ? ' l' : ['intervals', 'tempo', 'fartlek', 'hills'].includes(r.type) ? ' q' : '') + (!done && d < tk ? ' miss' : '');
+      return el('div', { class: cls }, tr(SHORT_NAMES[r.type] || 'Run'), ' ', fmtKm(done ? runKm(done) : r.km));
+    });
+    const dd = d;
+    const tap = list[0] ? () => { const { it, plan } = list[0]; if (it.extra) openLogItem(it.extra); else if (it.r.done) openLogItem(it.r.done); else openDaySheet(g, plan, it.r, dd, today); } : null;
+    cells.push(el('div', { class: 'c' + (d < mStart || d > mEnd ? ' o' : '') + (d === tk ? ' t' : ''), onclick: tap }, el('span', { class: 'n' }, String(parseDay(d).getDate())), wkLbl, kids));
+    d = addDays(d, 1);
+  }
+  const title = base.toLocaleDateString(LOC(), { month: 'long', year: 'numeric' });
+  return el('div', { class: 'rmonth' },
+    el('div', { class: 'mh' }, el('button', { class: 'lnk', onclick: () => { monthOff--; render(); } }, '‹'), el('b', {}, title), el('button', { class: 'lnk', onclick: () => { monthOff++; render(); } }, '›')),
+    el('div', { class: 'cal' }, cells),
+    el('div', { class: 'rleg' },
+      el('span', {}, el('i', { style: 'background:var(--ink)' }), tr('done')),
+      el('span', {}, el('i', { style: 'border:1.5px solid var(--accent)' }), tr('fast')),
+      el('span', {}, el('i', { style: 'background:var(--accent-soft);border:1.5px solid var(--accent)' }), tr('long run')),
+      el('span', {}, el('i', { style: 'border:1.5px solid var(--ink)' }), tr('easy / race pace'))),
+    el('p', { class: 'muted small' }, tr('Tap a day for the details. Weeks ahead are an estimate: the plan adjusts to what you run.')));
 }
