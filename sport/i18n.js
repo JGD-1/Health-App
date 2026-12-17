@@ -276,3 +276,14 @@ Object.assign(NL, {
 });
 Object.assign(NL, { 'Still this week': 'Nog deze week' });
 Object.assign(NL, { 'about {n} min': 'ca. {n} min', 'easy jog': 'rustig dribbelen' });
+Object.assign(NL, {
+  '{n} × {m} m at {p} /km · {j} m jog between': '{n} × {m} m op {p} /km · {j} m dribbelen ertussen', '{k} km tempo at {p} /km': '{k} km tempo op {p} /km',
+  '10 × 1 min fast, 1 min easy': '10 × 1 min vlot, 1 min rustig', '8 × 75 s uphill (bridge or slope), jog down': '8 × 75 s bergop (brug of helling), rustig terug',
+  'steady · {p} /km': 'rustig doorlopen · {p} /km', '{p} /km, last {k} km at race pace {m} /km': '{p} /km, laatste {k} km op racetempo {m} /km',
+  'Faster than planned and it felt fine: all your paces are now a little faster.': 'Sneller dan gepland en het voelde goed: al je tempo’s zijn nu iets sneller.',
+  'Slower than planned and it felt tough: your paces are a little easier for now.': 'Langzamer dan gepland en het voelde zwaar: je tempo’s zijn voorlopig iets rustiger.',
+  'Long run build-up': 'Opbouw lange duurloop', 'Like most plans': 'Zoals de meeste schema’s', 'Careful': 'Voorzichtig',
+  'Up to 2 km longer each week, to about 30 km for a marathon.': 'Elke week tot 2 km langer, naar ongeveer 30 km voor een marathon.',
+  'Never more than 10% longer than your longest run of the last 30 days. Lower injury risk, shorter long runs.': 'Nooit meer dan 10% langer dan je langste loop van de afgelopen 30 dagen. Minder blessurerisico, kortere lange duurlopen.',
+  'Long run': 'Lange duurloop',
+});

@@ -6,7 +6,7 @@ const RUN_TYPE_NAMES = {
   easy: 'Easy run', long: 'Long run', longmp: 'Long run + race pace', intervals: 'Intervals', tempo: 'Tempo run', strides: 'Easy + strides',
   fartlek: 'Fartlek', hills: 'Hill repeats', mp: 'Race pace', race: 'Race', runwalk: 'Run-walk', free: 'Run',
 };
-const PART_NAMES = { warm: 'Warm up', cool: 'Cool down', easy: 'Easy running', hard: 'Fast', tempo: 'Tempo', mp: 'Race pace', rest: 'Jog', walk: 'Walk', run: 'Run' };
+const PART_NAMES = { long: 'Long run', warm: 'Warm up', cool: 'Cool down', easy: 'Easy running', hard: 'Fast', tempo: 'Tempo', mp: 'Race pace', rest: 'Jog', walk: 'Walk', run: 'Run' };
 const DIST_NAMES = { 5: '5 km', 10: '10 km', 21: 'Half marathon', 42: 'Marathon' };
 const FEELS = [['easy', 'Easy going'], ['good', 'Good'], ['hard', 'Tough'], ['pain', 'Pain']];
 let runPick = null; // slot picked on the Hardlopen tab
@@ -30,18 +30,20 @@ function parseDur(str, hm) {
 }
 function runTypeName(t) { return tr(RUN_TYPE_NAMES[t] || 'Run'); }
 function easyRange(pc) { return `${fmtPace(pc.e[0])}–${fmtPace(pc.e[1])}`; }
+function longRange(pc) { return `${fmtPace(pc.long[0])}–${fmtPace(pc.long[1])}`; }
 function goalName(g) { return g.name ? `${tr(DIST_NAMES[g.dist])} ${g.name}` : tr(DIST_NAMES[g.dist]); }
 
 // One line under the run's name
 function runSub(r, pc) {
   const i = r.info || {};
-  if (r.type === 'intervals') return tr('{n} × {m} min at {p} /km · 2 min jog between', { n: i.n, m: i.rep, p: fmtPace(pc.i) });
-  if (r.type === 'tempo') return tr('{n} × {m} min at {p} /km · 2 min jog between', { n: i.n, m: i.rep, p: fmtPace(pc.t) });
-  if (r.type === 'fartlek') return tr('8 × 1 min fast, 1 min easy');
-  if (r.type === 'hills') return tr('7 × 60 s uphill (bridge or slope), jog down');
+  if (r.type === 'intervals') return tr('{n} × {m} m at {p} /km · {j} m jog between', { n: i.n, m: i.m, p: fmtPace(i.pace), j: i.m <= 400 ? 200 : 400 });
+  if (r.type === 'tempo') return tr('{k} km tempo at {p} /km', { k: i.tkm, p: fmtPace(i.pace) });
+  if (r.type === 'fartlek') return tr('10 × 1 min fast, 1 min easy');
+  if (r.type === 'hills') return tr('8 × 75 s uphill (bridge or slope), jog down');
+  if (r.type === 'long') return tr('steady · {p} /km', { p: longRange(pc) });
   if (r.type === 'strides') return tr('{p} /km, then 6 × 20 s fast', { p: easyRange(pc) });
   if (r.type === 'mp') return tr('{k} km at race pace {p} /km', { k: fmtKm(i.mpKm), p: fmtPace(pc.m) });
-  if (r.type === 'longmp') return tr('easy, last {k} km at race pace {p} /km', { k: i.mpKm, p: fmtPace(pc.m) });
+  if (r.type === 'longmp') return tr('{p} /km, last {k} km at race pace {m} /km', { k: i.mpKm, p: longRange(pc), m: fmtPace(pc.m) });
   if (r.type === 'race') return tr('Race day! Start at {p} /km', { p: fmtPace(pc.m) });
   return tr('easy · {p} /km', { p: easyRange(pc) });
 }
@@ -52,7 +54,7 @@ function runSteps(r, pc) {
     if (p.k === 'rest') continue;
     const what = tr(PART_NAMES[p.k]);
     const amount = p.km ? `${fmtKm(p.km)} km` : p.s >= 60 ? `${Math.round(p.s / 60)} min` : `${p.s} s`;
-    const pace = p.pace ? fmtPace(p.pace) + ' /km' : p.k === 'easy' || p.k === 'warm' || p.k === 'cool' ? easyRange(pc) + ' /km' : p.hill ? tr('hard, uphill') : p.stride ? tr('fast, not a sprint') : '';
+    const pace = p.pace ? fmtPace(p.pace) + ' /km' : p.k === 'long' ? longRange(pc) + ' /km' : p.k === 'easy' || p.k === 'warm' || p.k === 'cool' ? easyRange(pc) + ' /km' : p.hill ? tr('hard, uphill') : p.stride ? tr('fast, not a sprint') : '';
     out.push({ what, amount, pace });
   }
   // fold repeats
@@ -144,7 +146,7 @@ function weekRunsCard(g, plan, pc, today) {
     el('span', { class: 'dt' }, el('b', {}, tr('Extra run')), el('small', {}, fmtDate(x.date))), el('span', { class: 'v' }, `${fmtKm(runKm(x))} km`)));
   const ranKm = runsOf(state).filter((w) => weekKey(w.date) === plan.wk).reduce((a, w) => a + runKm(w), 0);
   const box = sel && !sel.done ? el('div', { class: 'rzone' },
-    el('b', {}, sel.type === 'intervals' || sel.type === 'tempo' ? runSub(sel, pc).split(' · ')[0] : sel.type === 'race' ? fmtPace(pc.m) + ' /km' : sel.type === 'mp' || sel.type === 'longmp' ? `${fmtPace(pc.m)} /km` : `${easyRange(pc)} /km`),
+    el('b', {}, sel.type === 'intervals' || sel.type === 'tempo' ? runSub(sel, pc).split(' · ')[0] : sel.type === 'race' ? fmtPace(pc.m) + ' /km' : sel.type === 'mp' || sel.type === 'longmp' ? `${fmtPace(pc.m)} /km` : sel.type === 'long' ? `${longRange(pc)} /km` : `${easyRange(pc)} /km`),
     el('ol', { class: 'steps' }, runSteps(sel, pc).map((s) => el('li', {}, s))),
     el('span', { class: 'small' }, tr('About {t} in total', { t: fmtDur(sel.sec) }))) : null;
   return el('div', { class: 'card rweek' },
@@ -229,9 +231,10 @@ function saveRun(x) {
   } else {
     const p = x.planned;
     w = { id: x.a ? x.a.id : uid(), date: x.date, start: x.a ? x.a.started : null, end: new Date().toISOString(), kind: 'run', place: null, planned: p ? Math.round(p.sec / 60) : null, minutes: Math.max(1, Math.round(x.sec / 60)), effort, patterns: [], completed: true,
-      run: { type: p ? p.type : 'free', slot: p ? p.slot : null, week: p ? weekKey(x.date) : null, km: x.km, sec: x.sec, feel: x.feel, segments: x.a ? x.a.plan.run.segments : [] } };
+      run: { type: p ? p.type : 'free', slot: p ? p.slot : null, week: p ? weekKey(x.date) : null, km: x.km, sec: x.sec, feel: x.feel, plannedKm: p ? p.km : null, plannedSec: p ? p.sec : null, segments: x.a ? x.a.plan.run.segments : [] } };
     state.workouts.push(w);
     try { w.events = applyProgress(state, w); } catch (e) { w.events = []; }
+    if (g && p) w.run.paceChange = adaptPaces(g, w);
   }
   state.workouts.sort((p, q) => (p.date + (p.end || '')).localeCompare(q.date + (q.end || '')));
   if (x.a) { state.active = null; keepAwake(false); }
@@ -268,6 +271,8 @@ function showRunSummary(w, g) {
       el('div', {}, tr('Time'), el('b', {}, fmtDur(w.run.sec))),
       el('div', {}, tr('Pace'), el('b', {}, fmtPace(w.run.sec / w.run.km)))),
     w.run.km > longest && longest > 0 ? el('p', { class: 'muted small' }, tr('Your longest run so far.')) : null,
+    w.run.paceChange === 'up' ? el('p', { class: 'note' }, tr('Faster than planned and it felt fine: all your paces are now a little faster.')) : null,
+    w.run.paceChange === 'down' ? el('p', { class: 'note' }, tr('Slower than planned and it felt tough: your paces are a little easier for now.')) : null,
     w.run.feel === 'pain' ? el('p', { class: 'note' }, tr('Pain marked: the rest of this week is easy and shorter. If it still hurts after a few days, see a physio.')) : null,
     w.run.feel === 'hard' ? el('p', { class: 'note' }, tr('Felt hard: the long run does not grow next week.')) : null,
     rows.length ? el('div', { class: 'lbl' }, nextLbl) : null,
@@ -281,6 +286,7 @@ function showRunSummary(w, g) {
 /* ---------- goal ---------- */
 function openGoalSheet(old) {
   const g = JSON.parse(JSON.stringify(old || { dist: 42, mode: 'time', perWeek: 3, noWeekend: false, races: [], start: {} }));
+  g.longRule = g.longRule || 'avg';
   const race = (km) => (g.races || []).find((r) => Math.abs(r.km - km) < 0.2);
   const inTxt = (v, ph) => el('input', { type: 'text', inputmode: 'decimal', value: v || '', placeholder: ph });
   const name = el('input', { type: 'text', value: g.name || '', placeholder: tr('e.g. Rotterdam') });
@@ -303,6 +309,9 @@ function openGoalSheet(old) {
       g.mode === 'time' ? el('div', { class: 'field' }, el('label', {}, tr('Goal time ({f})', { f: g.dist >= 21 ? 'u:mm' : 'mm:ss' })), goalT) : null,
       el('div', { class: 'lbl' }, tr('Runs per week')),
       el('div', { class: 'rchips' }, [3, 4].map((n) => el('button', { class: 'rchip' + (g.perWeek === n ? ' on' : ''), onclick: () => { g.perWeek = n; draw(); } }, tr('{n}× a week', { n })))),
+      el('div', { class: 'lbl' }, tr('Long run build-up')),
+      el('div', { class: 'rchips' }, [['avg', 'Like most plans'], ['strict', 'Careful']].map(([v, l]) => el('button', { class: 'rchip' + (g.longRule === v ? ' on' : ''), onclick: () => { g.longRule = v; draw(); } }, tr(l)))),
+      el('p', { class: 'muted small' }, g.longRule === 'avg' ? tr('Up to 2 km longer each week, to about 30 km for a marathon.') : tr('Never more than 10% longer than your longest run of the last 30 days. Lower injury risk, shorter long runs.')),
       el('label', { class: 'toggle' }, el('input', { type: 'checkbox', checked: !!g.noWeekend, onchange: (e) => { g.noWeekend = e.target.checked; } }), tr('Rather not on the weekend')),
       el('div', { class: 'lbl' }, tr('Where are you now?')),
       el('p', { class: 'muted small' }, tr('Recent race or test times, as far as you know them. They set your paces.')),
@@ -325,7 +334,7 @@ function openGoalSheet(old) {
     const levelChanged = !old || st.weekKm !== old.start.weekKm || st.longestKm !== old.start.longestKm;
     const racesChanged = !old || JSON.stringify(races) !== JSON.stringify(old.races || []);
     const ng = {
-      dist: g.dist, name: name.value.trim(), date: date.value, mode: g.mode, goalSec: gs, perWeek: g.perWeek, noWeekend: !!g.noWeekend, races,
+      dist: g.dist, name: name.value.trim(), date: date.value, mode: g.mode, longRule: g.longRule, goalSec: gs, perWeek: g.perWeek, noWeekend: !!g.noWeekend, races,
       created: old ? old.created : todayKey(), swaps: old ? old.swaps || {} : {}, vAdj: racesChanged ? 0 : (old && old.vAdj) || 0,
       start: { ...st, at: levelChanged ? todayKey() : (old.start.at || old.created) },
     };
@@ -350,7 +359,7 @@ function openPlanSheet() {
   // share of easy running (by time) over the plan
   const pc = paces(g);
   let easyS = 0, allS = 0;
-  for (const w of weeks) for (const r of w.runs) for (const p of r.parts) { const s = p.s || p.km * (p.pace || easyMid(pc)); allS += s; if (['easy', 'warm', 'cool', 'rest'].includes(p.k)) easyS += s; }
+  for (const w of weeks) for (const r of w.runs) for (const p of r.parts) { const s = p.s || p.km * (p.pace || (p.k === 'long' ? (pc.long[0] + pc.long[1]) / 2 : easyMid(pc))); allS += s; if (['easy', 'long', 'warm', 'cool', 'rest'].includes(p.k)) easyS += s; }
   const pctEasy = allS ? Math.round((100 * easyS) / allS) : 0;
   const months = [];
   for (const w of weeks) { const m = fmtDate(w.wk, { month: 'short' }); if (!months.length || months[months.length - 1].m !== m) months.push({ m, i: w.i }); }

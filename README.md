@@ -68,14 +68,11 @@ When changing files, bump `CACHE` in `sport/sw.js` and `APP_VERSION` in `sport/a
   rows get +1 set at home), pattern not trained 10+ days, no vertical pull at home 14+ days, stalls. `trainerReport(wk)`: weekly report,
   offered on the start screen once per finished week (`state.reportSeen`).
 
-## Hardlopen tab (v5.2) — `sport/runplan.js` (rules) + `sport/run.js` (screens)
-Goal race (5 km / 10 km / half / marathon, date, finish or time goal, 3 or 4 runs a week, optionally no weekend runs) → a plan that is
-recomputed every week from what was actually run, so missed days, a new goal time or a new race time change it automatically.
-- Paces from recent race times (Daniels VDOT, mean of races ≤ half marathon); race pace = goal time / distance.
-- Week = long run + one quality run (strides in base, then intervals/tempo alternating) + medium run (race pace for a time goal, else easy) [+ easy run if 4×].
-- No run more than 10% longer than the longest run of the last 30 days (Frandsen et al., BJSM 2025). The long run grows by at most that much every week, peak 28 km marathon / 18 half / 14 10K / 11 5K.
-- Every 4th week lighter (other runs −30%). Taper 2 weeks (marathon) or 1 week: −30% then −50% distance, same paces (Bosquet 2007). Race week: 2 short runs + race.
-- You pick which run you do today. Ran yesterday → easy run suggested. Fewer days left than runs → least important ones greyed out (not crammed in).
-- Feel after a run: hard → long run doesn't grow next week; pain → rest of the week easy and 20% shorter. Two quality runs "easy" in a row → suggests a faster goal.
-- No runs for 30 days → restart at half the longest run of the 60 days before (min 5 km).
-- Logged run: `workouts[]` item kind `run`, `run: { type, slot (l|q|m|e|race|null), week, km, sec, feel, segments }`. Goal: `state.runGoal`.
+## Hardlopen tab (v5.3) — `sport/runplan.js` (rules, see header comment) + `sport/run.js` (screens)
+Goal race (5 km–marathon, date, finish or time goal, 3 or 4 runs a week, optionally no weekend runs) → a plan recomputed every week from the runs you logged.
+v5.3 follows the average of common plans (Higdon Novice 1/2, FIRST, sub-4:00/4:15 3–4×/week plans): marathon 3× ~25 → ~55 km/week (4×: ~62),
+long run to ~30 km, every week intervals (400–1600 m, FIRST rotation) + tempo/race-pace + long run. Paces from 10K pace (FIRST offsets).
+Long run growth: `runGoal.longRule` 'avg' (+2 km and max +20% over the longest run of the last 30 days, default) or 'strict' (10% rule, BJSM 2025).
+Weekly km max +25% (or +6 km) above your best of the last 2 weeks. Paces nudge ±0.5 VDOT after quality runs (faster + felt fine / slower + tough).
+Lighter week every 4th, 1–2 week taper. Feel: tough → long run holds; pain → rest of week easy and 20% shorter.
+Logged run: `workouts[]` kind `run`, `run: { type, slot, week, km, sec, feel, plannedKm, plannedSec, paceChange }`. Goal: `state.runGoal`.
