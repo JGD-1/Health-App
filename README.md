@@ -71,7 +71,7 @@ When changing files, bump `CACHE` in `sport/sw.js` and `APP_VERSION` in `sport/a
 ## Hardlopen tab (v5.3) — `sport/runplan.js` (rules, see header comment) + `sport/run.js` (screens)
 Goal race (5 km–marathon, date, finish or time goal, 3 or 4 runs a week, optionally no weekend runs) → a plan recomputed every week from the runs you logged.
 v5.3 follows the average of common plans (Higdon Novice 1/2, FIRST, sub-4:00/4:15 3–4×/week plans): marathon 3× ~25 → ~55 km/week (4×: ~62),
-long run to ~30 km, every week intervals (400–1600 m, FIRST rotation) + tempo/race-pace + long run. Paces from 10K pace (FIRST offsets).
+long run to ~30 km, every week a fast run + tempo/race-pace + long run. Fast run = goal setting `quality`: "tempo" (default since 5.5, a second, shorter tempo run; no intervals) or "intervals" (400–1600 m, FIRST rotation). Paces from 10K pace (FIRST offsets).
 Long run growth: `runGoal.longRule` 'avg' (+2 km and max +20% over the longest run of the last 30 days, default) or 'strict' (10% rule, BJSM 2025).
 Weekly km max +25% (or +6 km) above your best of the last 2 weeks. Paces nudge ±0.5 VDOT after quality runs (faster + felt fine / slower + tough).
 Lighter week every 4th, 1–2 week taper. Feel: tough → long run holds; pain → rest of week easy and 20% shorter.

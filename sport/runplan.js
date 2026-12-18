@@ -214,7 +214,7 @@ function weekPlan(state, g, wk, today) {
   const time = g.mode === 'time' && cfg.mp > 0;
   const sw = (g.swaps || {})[wk] || {};
   if (phase === 'race') {
-    runs.push(makeRun('q', 'intervals', 6, pc, { rot: 4, p: 0, short: true }));
+    runs.push(g.quality === 'intervals' ? makeRun('q', 'intervals', 6, pc, { rot: 4, p: 0, short: true }) : makeRun('q', 'tempo', 6, pc, { tkm: 3 }));
     runs.push(makeRun('e', 'strides', 5, pc));
     runs.push(Object.assign(makeRun('race', 'race', RUN_DIST[g.dist], pc), { date: g.date }));
     if (g.dist <= 10) runs.splice(1, 1);
@@ -228,12 +228,16 @@ function weekPlan(state, g, wk, today) {
     const rest = Math.max(per === 4 ? 15 : 10, W - long);
     const share = per === 4 ? [0.32, 0.4, 0.28] : [0.42, 0.58];
     const capR = (x) => Math.max(5, Math.min(x, L * 1.1, Math.max(long, 8)));
-    const qType = sw.q || 'intervals';
-    runs.push(makeRun('q', qType, capR(rest * share[0]), pc, { rot: i - 1, p, short: phase === 'taper' || light }));
+    // quality slot: intervals only when chosen; default (since 5.5) a second tempo run instead
+    const qType = sw.q || (g.quality === 'intervals' ? 'intervals' : 'tempo');
     const mDefault = time && phase !== 'base' && i % 2 === 0 ? 'mp' : 'tempo';
     const mType = sw.m || mDefault;
     const tr0 = cfg.tempo;
-    const tLen = [lerp(tr0[0], tr0[1] * 0.6, p), lerp(tr0[0] + 2, tr0[1], p), lerp(tr0[0], tr0[1] * 0.75, p)][i % 3] * (light ? 0.7 : 1) * tk;
+    const tLenAt = (j) => [lerp(tr0[0], tr0[1] * 0.6, p), lerp(tr0[0] + 2, tr0[1], p), lerp(tr0[0], tr0[1] * 0.75, p)][j % 3] * (light ? 0.7 : 1) * tk;
+    const tLen = tLenAt(i);
+    const qKm = capR(rest * share[0]);
+    // second tempo: a different length from the rotation than the other tempo run, a bit shorter, at the faster end of the range
+    runs.push(makeRun('q', qType, qKm, pc, { rot: i - 1, p, short: phase === 'taper' || light, tkm: Math.min(tLenAt(i + 1) * 0.85, qKm - 3) }));
     const mKm = capR(rest * share[1]);
     runs.push(makeRun('m', mType, mKm, pc, { tkm: Math.min(tLen, mKm - 3), mpKm: Math.min(lerp(6, cfg.mp, p) * tk, mKm - 3) }));
     if (per === 4) runs.push(makeRun('e', sw.e || 'easy', capR(rest * share[2]), pc));

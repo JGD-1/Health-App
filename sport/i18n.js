@@ -282,7 +282,7 @@ Object.assign(NL, {
   'steady · {p} /km': 'rustig doorlopen · {p} /km', '{p} /km, last {k} km at race pace {m} /km': '{p} /km, laatste {k} km op racetempo {m} /km',
   'Faster than planned and it felt fine: all your paces are now a little faster.': 'Sneller dan gepland en het voelde goed: al je tempo’s zijn nu iets sneller.',
   'Slower than planned and it felt tough: your paces are a little easier for now.': 'Langzamer dan gepland en het voelde zwaar: je tempo’s zijn voorlopig iets rustiger.',
-  'Long run build-up': 'Opbouw lange duurloop', 'Like most plans': 'Zoals de meeste schema’s', 'Careful': 'Voorzichtig',
+  'Long run build-up': 'Opbouw lange duurloop', 'Like most plans': 'Zoals de meeste schema’s', 'Careful': 'Voorzichtig', 'Fast run': 'Snelle training', 'Extra tempo run': 'Extra tempoloop', 'Intervals': 'Intervallen', 'Two tempo runs a week, no intervals. For a marathon almost as effective.': 'Twee tempolopen per week, geen intervallen. Voor een marathon bijna net zo effectief.', 'One interval session and one tempo run a week. Best for speed on 5 and 10 km.': 'Eén intervaltraining en één tempoloop per week. Het beste voor snelheid op 5 en 10 km.',
   'Up to 2 km longer each week, to about 30 km for a marathon.': 'Elke week tot 2 km langer, naar ongeveer 30 km voor een marathon.',
   'Never more than 10% longer than your longest run of the last 30 days. Lower injury risk, shorter long runs.': 'Nooit meer dan 10% langer dan je langste loop van de afgelopen 30 dagen. Minder blessurerisico, kortere lange duurlopen.',
   'Long run': 'Lange duurloop',

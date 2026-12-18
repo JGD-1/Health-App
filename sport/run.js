@@ -288,6 +288,7 @@ function showRunSummary(w, g) {
 function openGoalSheet(old) {
   const g = JSON.parse(JSON.stringify(old || { dist: 42, mode: 'time', perWeek: 3, noWeekend: false, races: [], start: {} }));
   g.longRule = g.longRule || 'avg';
+  g.quality = g.quality || 'tempo';
   const race = (km) => (g.races || []).find((r) => Math.abs(r.km - km) < 0.2);
   const inTxt = (v, ph) => el('input', { type: 'text', inputmode: 'decimal', value: v || '', placeholder: ph });
   const name = el('input', { type: 'text', value: g.name || '', placeholder: tr('e.g. Rotterdam') });
@@ -313,6 +314,9 @@ function openGoalSheet(old) {
       el('div', { class: 'lbl' }, tr('Long run build-up')),
       el('div', { class: 'rchips' }, [['avg', 'Like most plans'], ['strict', 'Careful']].map(([v, l]) => el('button', { class: 'rchip' + (g.longRule === v ? ' on' : ''), onclick: () => { g.longRule = v; draw(); } }, tr(l)))),
       el('p', { class: 'muted small' }, g.longRule === 'avg' ? tr('Up to 2 km longer each week, to about 30 km for a marathon.') : tr('Never more than 10% longer than your longest run of the last 30 days. Lower injury risk, shorter long runs.')),
+      el('div', { class: 'lbl' }, tr('Fast run')),
+      el('div', { class: 'rchips' }, [['tempo', 'Extra tempo run'], ['intervals', 'Intervals']].map(([v, l]) => el('button', { class: 'rchip' + (g.quality === v ? ' on' : ''), onclick: () => { g.quality = v; draw(); } }, tr(l)))),
+      el('p', { class: 'muted small' }, g.quality === 'tempo' ? tr('Two tempo runs a week, no intervals. For a marathon almost as effective.') : tr('One interval session and one tempo run a week. Best for speed on 5 and 10 km.')),
       el('label', { class: 'toggle' }, el('input', { type: 'checkbox', checked: !!g.noWeekend, onchange: (e) => { g.noWeekend = e.target.checked; } }), tr('Rather not on the weekend')),
       el('div', { class: 'lbl' }, tr('Where are you now?')),
       el('p', { class: 'muted small' }, tr('Recent race or test times, as far as you know them. They set your paces.')),
@@ -335,8 +339,8 @@ function openGoalSheet(old) {
     const levelChanged = !old || st.weekKm !== old.start.weekKm || st.longestKm !== old.start.longestKm;
     const racesChanged = !old || JSON.stringify(races) !== JSON.stringify(old.races || []);
     const ng = {
-      dist: g.dist, name: name.value.trim(), date: date.value, mode: g.mode, longRule: g.longRule, goalSec: gs, perWeek: g.perWeek, noWeekend: !!g.noWeekend, races,
-      created: old ? old.created : todayKey(), swaps: old ? old.swaps || {} : {}, vAdj: racesChanged ? 0 : (old && old.vAdj) || 0,
+      dist: g.dist, name: name.value.trim(), date: date.value, mode: g.mode, longRule: g.longRule, quality: g.quality, goalSec: gs, perWeek: g.perWeek, noWeekend: !!g.noWeekend, races,
+      created: old ? old.created : todayKey(), swaps: old ? old.swaps || {} : {}, moves: old ? old.moves || {} : {}, vAdj: racesChanged ? 0 : (old && old.vAdj) || 0,
       start: { ...st, at: levelChanged ? todayKey() : (old.start.at || old.created) },
     };
     // a new race date far from the old plan: start the weeks again from today
