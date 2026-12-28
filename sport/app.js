@@ -3,7 +3,7 @@
 'use strict';
 ANIM.style.v = 'detail'; // detailed figures: clothes, working muscles in orange, movement path (v5.2)
 
-const APP_VERSION = '5.5.0';
+const APP_VERSION = '5.6.0';
 const SCHEMA = 1;
 const TRACKER_LS = 'daily-log-state'; // Dagtracker's data (same web address, so readable here)
 const TRACKER_INBOX = 'dagtracker-sport-inbox'; // days the tracker should mark as "sport: yes"
