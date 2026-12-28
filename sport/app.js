@@ -1,7 +1,7 @@
 /* Training — the sports app next to Dagtracker. Generates gym / bodyweight / run sessions, logs them,
    and levels up skills. Data lives on the phone (IndexedDB + localStorage mirror). */
 'use strict';
-ANIM.style.v = 'solid'; // calm body-shape figures (v4)
+ANIM.style.v = 'detail'; // detailed figures: clothes, working muscles in orange, movement path (v5.2)
 
 const APP_VERSION = '5.5.0';
 const SCHEMA = 1;
@@ -733,7 +733,7 @@ function historyChart(hist, weighted) {
 function openExercise(ex, it, bi, ii) {
   const hist = exHistory(ex.id);
   const kids = [el('h3', {}, exName(ex))];
-  kids.push(photo(ex, 'big'), el('p', {}, exCue(ex)),
+  kids.push(photo(ex, 'big'), el('p', { class: 'figleg' }, el('i', {}), tr('these muscles work'), el('em', {}), tr('the movement')), el('p', {}, exCue(ex)),
     el('p', {}, el('a', { class: 'vid', href: videoUrl(ex), target: '_blank', rel: 'noopener' }, tr('Watch how') + ' ↗')),
     el('div', { class: 'facts' },
       el('div', {}, el('b', {}, tr('Equipment')), tr(ex.e)),

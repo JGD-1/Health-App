@@ -1035,3 +1035,8 @@ button.ex-row { width: 100%; background: none; border: 0; border-top: 1px solid 
 .rmonth .rleg { display: flex; gap: 12px; flex-wrap: wrap; font-size: .72rem; color: var(--muted); margin: 8px 0 4px; }
 .rmonth .rleg i { display: inline-block; width: 10px; height: 10px; margin-right: 4px; vertical-align: -1px; border-radius: 1px; }
 .dsh { font-size: 1.5rem !important; }
+/* v5.2 detailed figures */
+.ph.fig { --skin: #e2b896; --shirt: #1f6b52; --shorts: #2b302d; --shoe: #ffffff; --work: #ff6a3d; --trail: #ff6a3d; }
+.figleg { display: flex; align-items: center; gap: 6px; font-size: .78rem; color: var(--muted); margin: 6px 0 0; }
+.figleg i { width: 10px; height: 10px; border-radius: 50%; background: #ff6a3d; }
+.figleg em { width: 18px; border-top: 2px dashed #ff6a3d; margin-left: 10px; }
