@@ -834,7 +834,7 @@ function trainerReport(state, wk) {
   return { wk, to, res, minutes: res.minutes, muscles, lifts, levelups, prs, focus, light: lightWeek(state, next), notes: coachNotes(state, end, state.settings && state.settings.place) };
 }
 
-/* ---------- fixed base workout (Guido, 2026-11-30): the same 6 exercises every session ----------
+/* ---------- fixed base workout (Guido, 2026-11-30): the same 7 exercises every session (row added 2026-12-30) ----------
    Squat, deadlift, bench press, pull-up, overhead press, kettlebell swing (swings last and moderate: deadlift is also a hinge).
    The lifts stay the same so the weights can go up every session; a swap in the workout only changes that one day. */
 const BASE = [
@@ -842,11 +842,12 @@ const BASE = [
   { id: 'EX008', rest: 150, alts: ['EX009', 'EX010'] },
   { id: 'EX013', rest: 150, alts: ['EX014', 'EX015', 'EX016'] },
   { id: 'EX027', rest: 120, alts: ['EX026', 'EX025', 'EX064'] },
+  { id: 'EX023', rest: 90, alts: ['EX022', 'EX021'] }, // row (Guido 2026-12-30): balances bench + overhead press; cable spares the lower back after deadlifts
   { id: 'EX018', rest: 150, alts: ['EX019', 'EX042'] },
   { id: 'EX038', rest: 60, alts: ['EX011', 'EX010'] },
 ];
 // Straight sets (no supersets, Guido 2026-12-09): one exercise at a time, 3 sets each.
-// The time you pick sets the rest between sets; only 15–20 min drops to 2 sets, because 18 sets don't fit.
+// The time you pick sets the rest between sets; only 15–20 min drops to 2 sets, because 21 sets don't fit.
 function generateFixed(state, opts) {
   const minutes = opts.minutes, today = opts.today || new Date();
   const lw = lightWeek(state, today), light = lw.active;

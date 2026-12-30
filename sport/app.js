@@ -3,7 +3,7 @@
 'use strict';
 ANIM.style.v = 'detail'; // detailed figures: clothes, working muscles in orange, movement path (v5.2)
 
-const APP_VERSION = '5.6.0';
+const APP_VERSION = '5.7.0';
 const SCHEMA = 1;
 const TRACKER_LS = 'daily-log-state'; // Dagtracker's data (same web address, so readable here)
 const TRACKER_INBOX = 'dagtracker-sport-inbox'; // days the tracker should mark as "sport: yes"
@@ -292,7 +292,7 @@ function openPickSheet() {
       el('div', { class: 'types n' + types.length }, types.map(([v, l]) => el('button', { class: 'type' + (s.type === v ? ' on' : ''), onclick: () => { s.type = v; save(); draw(); } },
         el('span', { class: 'type-ic' }, { gym: '🏋️', cali: '🤸', run: '🏃' }[v]), el('span', {}, tr(l))))),
       s.type === 'gym' ? el('div', {}, el('div', { class: 'lbl' }, tr('Which exercises?')),
-        seg([[true, tr('My base (6 fixed)')], [false, tr('Varied')]], !!s.base, (v) => { s.base = v; save(); draw(); }),
+        seg([[true, tr('My base (7 fixed)')], [false, tr('Varied')]], !!s.base, (v) => { s.base = v; save(); draw(); }),
         el('p', { class: 'muted small' }, s.base ? tr('Squat, deadlift, bench press, pull-up, overhead press and kettlebell swing, every time. The weights go up as you get stronger.') : tr('Different exercises each time, chosen by what you trained least recently.'))) : null,
       el('div', { class: 'lbl' }, tr('How much time do you have?')),
       el('div', { class: 'chips' }, TIMES.map((m) => el('button', { class: 'chip' + (s.minutes === m ? ' on' : ''), onclick: () => { s.minutes = m; save(); draw(); } }, `${m} min`))),
