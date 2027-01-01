@@ -43,7 +43,7 @@ const ANIM = (() => {
   M.rdl = { load: 'bar', A: { hip: [44, 44], t: 105, foot: [56, FLOOR - 3], hang: true }, B: Object.assign(STAND(55), { foot: [56, FLOOR - 3] }) };
   M.kbswing = { load: 'kb', A: { hip: [44, 44], t: 120, foot: [56, FLOOR - 3], handRel: [-2, 26], eb: 1 }, B: Object.assign(STAND(55), { foot: [56, FLOOR - 3], hang: false, handRel: [24, 0], eb: 1 }) };
   // Lying press on a bench
-  M.bench = { load: 'bar', prop: 'bench', A: { hip: [72, 50], t: -90, foot: [86, FLOOR - 3], kb: -1, handRel: [8, -22], eb: 1 }, B: { hip: [72, 50], t: -90, foot: [86, FLOOR - 3], kb: -1, handRel: [9, -7], eb: 1 } };
+  M.bench = { load: 'bar', prop: 'bench', A: { hip: [72, 50], t: -90, foot: [86, FLOOR - 3], kb: 1, handRel: [8, -22], eb: 1 }, B: { hip: [72, 50], t: -90, foot: [86, FLOOR - 3], kb: 1, handRel: [9, -7], eb: 1 } };
   M.dbbench = Object.assign({}, M.bench, { load: 'db' });
   M.floorpress = { load: 'kb', prop: 'floor', A: { hip: [66, 66], t: -90, foot: [84, FLOOR - 2], kb: -1, handRel: [4, -22], eb: 1 }, B: { hip: [66, 66], t: -90, foot: [84, FLOOR - 2], kb: -1, handRel: [6, -6], eb: 1 } };
   // Push-ups: rigid plank pivoting on the toes, hands planted
@@ -80,9 +80,11 @@ const ANIM = (() => {
   M.stepup = { load: 'db', prop: 'box', A: { hip: [52, 40], t: 172, foot: [70, 54], foot2: [50, FLOOR - 3], kb: 1, hang: true }, B: { hip: [68, 22], t: 180, foot: [70, 54], foot2: [64, 54], kb: 1, hang: true } };
   M.pistol = { A: Object.assign(STAND(56), { foot2: [70, FLOOR - 20], hang: false, handRel: [20, 4], eb: 1 }), B: { hip: [46, 58], t: 150, foot: [57, FLOOR - 3], foot2: [82, FLOOR - 10], kb: 1, handRel: [22, 4], eb: 1 } };
   // Hips / glutes
-  M.bridge = { prop: 'floor', A: { hip: [58, FLOOR - 5], t: -90, foot: [80, FLOOR - 2], kb: -1, hand: [44, FLOOR - 1], eb: 1 }, B: { hip: [60, FLOOR - 17], t: -72, foot: [80, FLOOR - 2], kb: -1, hand: [44, FLOOR - 1], eb: 1 } };
-  M.hipthrust = Object.assign({}, M.bridge, { load: 'hipbar' });
-  M.legcurl = { prop: 'benchlow', A: { hip: [62, 50], t: -90, foot: [92, 50], foot2: [92, 50], kb: -1, hand: [30, 54], eb: 1 }, B: { hip: [62, 50], t: -90, foot: [78, 32], foot2: [78, 32], kb: -1, hand: [30, 54], eb: 1 } };
+  M.bridge = { prop: 'floor', A: { hip: [58, FLOOR - 5], t: -90, foot: [80, FLOOR - 2], kb: 1, hand: [44, FLOOR - 1], eb: 1 }, B: { hip: [60, FLOOR - 17], t: -72, foot: [80, FLOOR - 2], kb: 1, hand: [44, FLOOR - 1], eb: 1 } };
+  M.hipthrust = { load: 'hipbar', prop: 'hipbench', A: { hip: [57, 64], t: -120, foot: [80, FLOOR - 3], kb: 1, handRel: [14, 3], eb: 1 }, B: { hip: [59, 50], t: -92, foot: [80, FLOOR - 3], kb: 1, handRel: [16, -4], eb: 1 } };
+  M.legcurl = { prop: 'benchlow', A: { hip: [58, 50], t: 90, foot: [28, 50], foot2: [28, 50], kb: 1, hand: [90, 54], eb: -1 }, B: { hip: [58, 50], t: 90, foot: [42, 32], foot2: [42, 32], kb: 1, hand: [90, 54], eb: -1 } };
+  M.slrdl = { A: { hip: [50, 40], t: 112, foot: [54, FLOOR - 3], foot2: [19, 46], kb: 1, hang: true }, B: Object.assign(STAND(54), { foot2: [50, FLOOR - 5] }) };
+  M.slrdlkb = Object.assign({}, M.slrdl, { load: 'kb' });
   M.nordic = { prop: 'floor', A: { hip: [52, 55], t: 180, foot: [36, 72], kb: 1, handRel: [7, 12], eb: -1 }, B: { hip: [66.7, 63.5], t: 120, foot: [36, 72], kb: 1, hand: [94, 73], eb: 1 } };
   // Core
   M.plank = { prop: 'floor', A: { hip: [60.3, 65.1], t: 102, foot: [28, 72], kb: 1, hand: [95, 72], eb: 1 }, B: { hip: [60.3, 63.6], t: 103, foot: [28, 72], kb: 1, hand: [95, 72], eb: 1 } };
@@ -119,12 +121,12 @@ const ANIM = (() => {
     EX008: 'deadlift', EX009: 'deadlift', EX010: 'rdl', EX011: 'hipthrust', EX012: 'legcurl', EX013: 'bench', EX014: 'dbbench', EX015: 'bench',
     EX016: 'chestpress', EX017: 'dip', EX018: 'ohp', EX019: 'dbpress', EX020: 'lateral', EX021: 'row', EX022: 'dbrow', EX023: 'cablerow', EX024: 'facepull',
     EX025: 'pulldown', EX026: 'pullup', EX027: 'pullup', EX028: 'carry', EX029: 'legraise', EX030: 'abwheel', EX031: 'curl', EX032: 'pushdown',
-    EX033: 'calf', EX034: 'goblet', EX035: 'frontsquat', EX036: 'pistol', EX037: 'getup', EX038: 'kbswing', EX039: 'rdl', EX040: 'clean', EX041: 'clean',
+    EX033: 'calf', EX034: 'goblet', EX035: 'frontsquat', EX036: 'pistol', EX037: 'getup', EX038: 'kbswing', EX039: 'slrdlkb', EX040: 'clean', EX041: 'clean',
     EX042: 'kbpress', EX043: 'kbpress', EX044: 'floorpress', EX045: 'dbrow', EX046: 'dbrow', EX047: 'highpull', EX048: 'thruster', EX049: 'windmill',
     EX050: 'armcircle', EX051: 'kbswing', EX052: 'carry', EX053: 'inclinepush', EX054: 'pushup', EX055: 'pushup', EX056: 'pushup', EX057: 'pushup',
     EX058: 'pushup', EX059: 'pushup', EX060: 'hang', EX061: 'hang', EX062: 'invrow', EX063: 'pullup', EX064: 'pullup', EX065: 'pullup', EX066: 'pullup',
     EX067: 'pullup', EX068: 'pullup', EX069: 'dip', EX070: 'dip', EX071: 'dip', EX072: 'dip', EX073: 'squat', EX074: 'split', EX075: 'split',
-    EX076: 'pistol', EX077: 'pistol', EX078: 'pistol', EX079: 'bridge', EX080: 'bridge', EX081: 'rdl', EX082: 'nordic', EX083: 'plank', EX084: 'deadbug',
+    EX076: 'pistol', EX077: 'pistol', EX078: 'pistol', EX079: 'bridge', EX080: 'bridge', EX081: 'slrdl', EX082: 'nordic', EX083: 'plank', EX084: 'deadbug',
     EX085: 'hollow', EX086: 'legraise', EX087: 'lsit', EX088: 'legraise', EX089: 'lsit', EX090: 'pikepush', EX091: 'pikepush', EX092: 'handstand',
     EX093: 'handstand', EX094: 'handstand', EX095: 'armcircle', EX096: 'pikepush', EX097: 'catcow', EX098: 'split', EX099: 'mountain', EX100: 'run',
     EX101: 'facepull', EX102: 'armcircle', EX103: 'squat', EX104: 'walk', EX105: 'run', EX106: 'run', EX107: 'run', EX108: 'run', EX109: 'hipthrust', EX110: 'shoulderpress', EX111: 'legcurlseated',
@@ -186,6 +188,7 @@ const ANIM = (() => {
       case 'lowbar': return `<path d="M70 36H100" stroke="var(--metal, #c9cad8)" stroke-width="2.6" stroke-linecap="round"/><path d="M96 36V74" ${st}/>`;
       case 'dipbars': return `<path d="M61 26H86" stroke="var(--metal, #c9cad8)" stroke-width="2.6" stroke-linecap="round"/><path d="M82 26V74" ${st}/>`;
       case 'parallettes': return `<path d="M48 64H70" stroke="var(--metal, #c9cad8)" stroke-width="2.6" stroke-linecap="round"/><path d="M52 64V74M66 64V74" ${st}/>`;
+      case 'hipbench': return `<rect x="18" y="56" width="20" height="18" rx="2" ${fl}/>`;
       case 'recline': return `<path d="M36 61L24 35" stroke="var(--prop-fill, #2a2d40)" stroke-width="6" stroke-linecap="round"/><path d="M37 65H52" stroke="var(--prop-fill, #2a2d40)" stroke-width="5" stroke-linecap="round"/><path d="M42 67V74" ${st}/>`;
       case 'chair': return `<path d="M37 30V58" stroke="var(--prop-fill, #2a2d40)" stroke-width="5" stroke-linecap="round"/><path d="M39 64H57" stroke="var(--prop-fill, #2a2d40)" stroke-width="5" stroke-linecap="round"/><path d="M47 66V74" ${st}/>`;
       case 'seatonly': return `<path d="M44 67H62" stroke="var(--prop-fill, #2a2d40)" stroke-width="5" stroke-linecap="round"/><path d="M53 69V74" ${st}/>`;
@@ -263,7 +266,7 @@ const ANIM = (() => {
     row: ['back', 'bicep'], dbrow: ['back', 'bicep'], invrow: ['back', 'bicep'], cablerow: ['back', 'bicep'], facepull: ['back', 'shoulder'],
     pullup: ['back', 'bicep'], pulldown: ['back', 'bicep'], hang: ['back', 'forearm'],
     legraise: ['abs'], abwheel: ['abs'], deadbug: ['abs'], hollow: ['abs'], lsit: ['abs'], plank: ['abs'], mountain: ['abs'], windmill: ['abs', 'shoulder'],
-    getup: ['abs', 'shoulder'], catcow: ['lowback'], bridge: ['glute', 'ham'], hipthrust: ['glute', 'ham'], legcurl: ['ham'], legcurlseated: ['ham'], chestpress: ['chest', 'tricep', 'shoulder'], shoulderpress: ['shoulder', 'tricep'], nordic: ['ham'],
+    getup: ['abs', 'shoulder'], catcow: ['lowback'], bridge: ['glute', 'ham'], hipthrust: ['glute', 'ham'], legcurl: ['ham'], slrdl: ['ham', 'glute'], slrdlkb: ['ham', 'glute'], legcurlseated: ['ham'], chestpress: ['chest', 'tricep', 'shoulder'], shoulderpress: ['shoulder', 'tricep'], nordic: ['ham'],
     curl: ['bicep'], pushdown: ['tricep'], calf: ['calf'], carry: ['forearm', 'abs'], run: ['quad', 'calf'], walk: ['quad', 'calf'],
   };
   const sub = (a, b) => [a[0] - b[0], a[1] - b[1]];

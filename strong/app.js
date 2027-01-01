@@ -1,6 +1,6 @@
 /* Stronger: a short machine workout twice a week plus a walking log. Rules are in rules.js, data stays on the phone. */
 'use strict';
-const APP_VERSION = '1.1.0';
+const APP_VERSION = '1.1.1';
 const LS = 'stronger-app-state';
 const TRACKER_INBOX = 'dagtracker-sport-inbox'; // the daily tracker on the same address marks these days as "sport"
 
