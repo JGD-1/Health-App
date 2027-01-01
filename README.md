@@ -79,15 +79,17 @@ Logged run: `workouts[]` kind `run`, `run: { type, slot, week, km, sec, feel, pl
 
 # Stronger (workouts + walking) — `strong/`
 Separate PWA for Guido's partner, in English: https://jgd-1.github.io/Health-App/strong/ (installs as its own app).
-Plain HTML/CSS/JS: `exercises.js` (copy of the Training database plus 3 machines, EX109–EX111), `anim.js` (copy of the Training figures, female figure + machine
+Plain HTML/CSS/JS: `exercises.js` (copy of the Training database plus EX109–EX112, deadlift at 6–8 reps), `anim.js` (copy of the Training figures, female figure + machine
 motions), `rules.js` (plan, progression, week stats; no DOM), `app.js` (screens), `styles.css`, `sw.js`. Nothing is shared with Training, so changes in one don't touch the other.
 When changing files, bump `CACHE` in `strong/sw.js` and `APP_VERSION` in `strong/app.js`.
 
-- Standard workout: leg press, chest press, seated row, hip thrust machine, lat pulldown, 3 sets each, plus 2 sets of leg curl (~35 min). First 14 days and
-  the "Short version": the five main exercises, 2 sets each (~22 min). Exercises can be swapped for one day, or changed, added, removed and reordered for good.
+- Standard workout (1.2, from her questionnaire): kettlebell deadlift, leg press, chest press, seated row, lat pulldown 3 sets, hip thrust machine 2 sets
+  (~36 min, max 40). First 14 days and the "Short version": the five machines, 2 sets each (~22 min). Exercises can be swapped for one day, or changed, added, removed and reordered for good.
 - Progression: every set (2+) at the top of the rep range → one step heavier, reps back to the bottom. "Too heavy" or 3+ reps under the range → ~10% lighter.
   14+ days without the exercise → ~10% lighter. First weights are light guesses (`START_KG`).
-- After 8 weeks and 12 workouts the home screen offers once to try a goblet squat instead of the leg press for one workout (`dumbbellTip`).
+- Offers on the home screen, each once (`nextStep`): barbell deadlift when the kettlebell deadlift reaches 24 kg × 12 in every set; a goblet squat after
+  8 weeks and 12 workouts. `GUIDE` in rules.js holds the step-by-step set-up texts. `NOT_FOR_HER` exercises only show up when searched for.
+- No walking goal by default (`settings.goalWalk` 0).
 - Walking: timer (start time is stored, so it survives locking or closing) or manual entry; time required, steps and distance optional. Distance is worked out from steps
   (`settings.stepCm`). No Ultrahuman ring connection yet: steps are typed in.
 - Data: localStorage `stronger-app-state` on the phone only; backup and restore in Settings. Marking workout days in Dagtracker is off by default.

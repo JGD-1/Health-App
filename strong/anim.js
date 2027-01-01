@@ -84,6 +84,7 @@ const ANIM = (() => {
   M.hipthrust = { load: 'hipbar', prop: 'hipbench', A: { hip: [57, 64], t: -120, foot: [80, FLOOR - 3], kb: 1, handRel: [14, 3], eb: 1 }, B: { hip: [59, 50], t: -92, foot: [80, FLOOR - 3], kb: 1, handRel: [16, -4], eb: 1 } };
   M.legcurl = { prop: 'benchlow', A: { hip: [58, 50], t: 90, foot: [28, 50], foot2: [28, 50], kb: 1, hand: [90, 54], eb: -1 }, B: { hip: [58, 50], t: 90, foot: [42, 32], foot2: [42, 32], kb: 1, hand: [90, 54], eb: -1 } };
   M.slrdl = { A: { hip: [50, 40], t: 112, foot: [54, FLOOR - 3], foot2: [19, 46], kb: 1, hang: true }, B: Object.assign(STAND(54), { foot2: [50, FLOOR - 5] }) };
+  M.kbdeadlift = Object.assign({}, M.deadlift, { load: 'kb' });
   M.slrdlkb = Object.assign({}, M.slrdl, { load: 'kb' });
   M.nordic = { prop: 'floor', A: { hip: [52, 55], t: 180, foot: [36, 72], kb: 1, handRel: [7, 12], eb: -1 }, B: { hip: [66.7, 63.5], t: 120, foot: [36, 72], kb: 1, hand: [94, 73], eb: 1 } };
   // Core
@@ -129,7 +130,7 @@ const ANIM = (() => {
     EX076: 'pistol', EX077: 'pistol', EX078: 'pistol', EX079: 'bridge', EX080: 'bridge', EX081: 'slrdl', EX082: 'nordic', EX083: 'plank', EX084: 'deadbug',
     EX085: 'hollow', EX086: 'legraise', EX087: 'lsit', EX088: 'legraise', EX089: 'lsit', EX090: 'pikepush', EX091: 'pikepush', EX092: 'handstand',
     EX093: 'handstand', EX094: 'handstand', EX095: 'armcircle', EX096: 'pikepush', EX097: 'catcow', EX098: 'split', EX099: 'mountain', EX100: 'run',
-    EX101: 'facepull', EX102: 'armcircle', EX103: 'squat', EX104: 'walk', EX105: 'run', EX106: 'run', EX107: 'run', EX108: 'run', EX109: 'hipthrust', EX110: 'shoulderpress', EX111: 'legcurlseated',
+    EX101: 'facepull', EX102: 'armcircle', EX103: 'squat', EX104: 'walk', EX105: 'run', EX106: 'run', EX107: 'run', EX108: 'run', EX109: 'hipthrust', EX110: 'shoulderpress', EX111: 'legcurlseated', EX112: 'kbdeadlift',
   };
   const BY_PATTERN = { squat: 'squat', lunge: 'split', hinge: 'rdl', hpush: 'pushup', vpush: 'ohp', hpull: 'row', vpull: 'pullup', core: 'plank', run: 'run', carry: 'carry', arms: 'curl', calves: 'calf', warm: 'armcircle' };
   const motionFor = (ex) => (ex && (BY_ID[ex.id] || BY_PATTERN[ex.p])) || 'squat';
@@ -266,7 +267,7 @@ const ANIM = (() => {
     row: ['back', 'bicep'], dbrow: ['back', 'bicep'], invrow: ['back', 'bicep'], cablerow: ['back', 'bicep'], facepull: ['back', 'shoulder'],
     pullup: ['back', 'bicep'], pulldown: ['back', 'bicep'], hang: ['back', 'forearm'],
     legraise: ['abs'], abwheel: ['abs'], deadbug: ['abs'], hollow: ['abs'], lsit: ['abs'], plank: ['abs'], mountain: ['abs'], windmill: ['abs', 'shoulder'],
-    getup: ['abs', 'shoulder'], catcow: ['lowback'], bridge: ['glute', 'ham'], hipthrust: ['glute', 'ham'], legcurl: ['ham'], slrdl: ['ham', 'glute'], slrdlkb: ['ham', 'glute'], legcurlseated: ['ham'], chestpress: ['chest', 'tricep', 'shoulder'], shoulderpress: ['shoulder', 'tricep'], nordic: ['ham'],
+    getup: ['abs', 'shoulder'], catcow: ['lowback'], bridge: ['glute', 'ham'], hipthrust: ['glute', 'ham'], legcurl: ['ham'], slrdl: ['ham', 'glute'], kbdeadlift: ['glute', 'ham', 'lowback'], slrdlkb: ['ham', 'glute'], legcurlseated: ['ham'], chestpress: ['chest', 'tricep', 'shoulder'], shoulderpress: ['shoulder', 'tricep'], nordic: ['ham'],
     curl: ['bicep'], pushdown: ['tricep'], calf: ['calf'], carry: ['forearm', 'abs'], run: ['quad', 'calf'], walk: ['quad', 'calf'],
   };
   const sub = (a, b) => [a[0] - b[0], a[1] - b[1]];

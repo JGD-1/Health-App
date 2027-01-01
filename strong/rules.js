@@ -1,18 +1,34 @@
 /* Training rules for Stronger: no screens in here, so they can be tested with node.
-   - Weeks 1-2: 5 machines x 2 sets. From day 15 after the first workout: the full plan (3 sets, plus the leg curl).
+   - Weeks 1-2: 5 machines x 2 sets. From day 15 after the first workout: the full plan, plus the kettlebell deadlift.
+   - Deadlift: kettlebell first; at 24 kg with every set at the top of the range the app offers the barbell.
    - Double progression: every set at the top of the rep range -> one step heavier, back to the bottom of the range.
    - "Too heavy", or a set well below the range -> about 10% lighter next time.
    - Two weeks or more without that exercise -> restart about 10% lighter. */
 'use strict';
 const EX_BY_ID = Object.fromEntries(EXERCISES.map((x) => [x.id, x]));
 // `extra`: only in the full version, not in weeks 1-2 or the short version
+// (her answers, 2027-01-01: twice a week, 40 minutes at most, a mix of machines and weights, learn the deadlift)
 const DEFAULT_PLAN = [
-  { ex: 'EX004', sets: 3 }, { ex: 'EX016', sets: 3 }, { ex: 'EX023', sets: 3 },
-  { ex: 'EX109', sets: 3 }, { ex: 'EX025', sets: 3 }, { ex: 'EX012', sets: 2, extra: true },
+  { ex: 'EX112', sets: 3, extra: true }, { ex: 'EX004', sets: 3 }, { ex: 'EX016', sets: 3 },
+  { ex: 'EX023', sets: 3 }, { ex: 'EX109', sets: 2 }, { ex: 'EX025', sets: 3 },
 ];
+const V1_PLAN = 'EX004 EX016 EX023 EX109 EX025 EX012'; // the standard workout before 1.2.0
+const NOT_FOR_HER = new Set(['EX064', 'EX053', 'EX054']); // "no thanks": only shown when searched for
+// Setting up and doing it, step by step
+const GUIDE = {
+  EX004: { set: ['Put the pin in the weight you want.', 'Slide the seat so your knees are bent about 90 degrees.', 'Feet hip-width, in the middle of the plate. Back and hips against the pad.'], go: ['Push through your whole foot until your legs are almost straight.', 'Come back slowly, in about 2 seconds.', 'If your hips lift off the pad, you go too deep.'] },
+  EX016: { set: ['Put the pin in the weight you want.', 'Set the seat so the handles are level with the middle of your chest.', 'Sit with your back against the pad and both feet flat.'], go: ['Push the handles forward until your arms are almost straight.', 'Come back slowly until you feel your chest stretch.', 'Keep your shoulders low, away from your ears.'] },
+  EX023: { set: ['Put the pin in the weight you want and hook on the V-shaped handle.', 'Put your feet on the plates with your knees slightly bent.', 'Take the handle and sit up tall with your arms straight.'], go: ['Pull the handle to your belly and squeeze your shoulder blades together.', 'Let your arms go straight again slowly.', 'Keep your upper body still. Swinging means it is too heavy.'] },
+  EX109: { set: ['Set the weight you want. On some machines you hang on plates.', 'Put your upper back against the pad and the belt or roll over your hips.', 'Feet hip-width and flat. Your shins are upright when your hips are up.'], go: ['Release the safety lever if there is one.', 'Push your hips up until your body is straight, and hold for 1 second.', 'Lower slowly. Keep your chin tucked in.'] },
+  EX025: { set: ['Put the pin in the weight you want.', 'Set the knee pad so it presses lightly on your thighs.', 'Stand up to take the bar, a bit wider than your shoulders, and sit down with it.'], go: ['Pull the bar to the top of your chest, elbows down.', 'Let it go up slowly until your arms are straight.', 'Always bring the bar in front of you, never behind your neck.'] },
+  EX112: { set: ['Put the kettlebell on the floor between your feet, level with your ankles.', 'Feet hip-width. Push your hips back, as if closing a door with them.', 'Take the handle with both hands. Back flat, arms straight.'], go: ['Push the floor away and stand up tall, squeezing your glutes.', 'Put it back the same way: hips back first, then bend your knees.', 'You should feel it in your legs and glutes. If you feel it in your lower back, take a lighter one.'] },
+  EX008: { set: ['Put plates on both sides and lock them with clips. The bar alone is usually 20 kg.', 'Stand with the bar over the middle of your feet.', 'With small plates the bar lies low. Put it on two steps or blocks, at mid-shin height.'], go: ['Hips back, hands just outside your legs, back flat. Take a breath and tighten your belly.', 'Push the floor away and keep the bar close to your legs.', 'Put it back down the same way. It is fine to start each rep from a stop.'] },
+  EX003: { set: ['Take one dumbbell and hold it upright against your chest, hands under the top end.', 'Feet a bit wider than your hips, toes slightly out.'], go: ['Sit down between your knees, chest up.', 'Push through your whole foot to stand up.', 'Going less deep is fine as long as your heels stay down.'] },
+  EX012: { set: ['Put the pin in the weight you want.', 'Lie down with your knees just past the edge of the bench.', 'Set the roll just above your heels.'], go: ['Pull your heels towards your bottom.', 'Lower slowly, in about 2 seconds.', 'Keep your hips on the bench.'] },
+};
 const SHORT_SETS = 2, INTRO_DAYS = 14, BREAK_DAYS = 14;
 // Light first guesses in kg. Everything else goes by equipment.
-const START_KG = { EX004: 30, EX016: 10, EX023: 15, EX109: 20, EX025: 15, EX012: 10, EX110: 5, EX111: 10, EX003: 6, EX024: 5, EX032: 5, EX008: 30, EX010: 20, EX011: 20 };
+const START_KG = { EX004: 30, EX016: 10, EX023: 15, EX109: 20, EX025: 15, EX012: 10, EX110: 5, EX111: 10, EX112: 12, EX003: 6, EX024: 5, EX032: 5, EX008: 30, EX010: 20, EX011: 20 };
 
 const pad2 = (n) => String(n).padStart(2, '0');
 const dayKey = (d) => `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
@@ -76,11 +92,16 @@ function inIntro(state, today) {
   const first = state.workouts.reduce((a, w) => (w.date < a ? w.date : a), state.workouts[0].date);
   return daysBetween(first, today) < INTRO_DAYS;
 }
-// After about 8 weeks: offer a dumbbell exercise once, as a next step away from the machines
-function dumbbellTip(state, today) {
-  if (state.tipDone || state.workouts.length < 12) return false;
-  const first = state.workouts.reduce((a, w) => (w.date < a ? w.date : a), today), has = (id) => state.plan.some((p) => p.ex === id);
-  return daysBetween(first, today) >= 56 && has('EX004') && !has('EX003');
+// One offer at a time, each made once: { id, from, to }
+function nextStep(state, today) {
+  const has = (id) => state.plan.some((p) => p.ex === id), gone = (id) => state.tips.includes(id);
+  const last = historyOf(state, 'EX112').pop();
+  if (!gone('barbell') && has('EX112') && !has('EX008') && last && last.sets.length >= 2 && last.sets.every((s) => s.kg >= 24 && s.reps >= 12)) return { id: 'barbell', from: 'EX112', to: 'EX008' };
+  if (!gone('goblet') && state.workouts.length >= 12 && has('EX004') && !has('EX003')) {
+    const first = state.workouts.reduce((a, w) => (w.date < a ? w.date : a), today);
+    if (daysBetween(first, today) >= 56) return { id: 'goblet', from: 'EX004', to: 'EX003' };
+  }
+  return null;
 }
 function planFor(state, short) {
   const items = state.plan.filter((p) => !(short && p.extra)).map((p) => ({ ex: p.ex, sets: short ? Math.min(SHORT_SETS, p.sets) : p.sets }));
