@@ -1,6 +1,5 @@
-/* Training rules for Stronger: no screens in here, so they can be tested with node.
-   - Weeks 1-2: 5 machines x 2 sets. From day 15 after the first workout: the full plan, plus the kettlebell deadlift.
-   - Deadlift: kettlebell first; at 24 kg with every set at the top of the range the app offers the barbell.
+/* Training rules for +❤️ (strong/): no screens in here, so they can be tested with node.
+   - Weeks 1-2: 2 sets of everything. From day 15 after the first workout: the full plan. The barbell deadlift is in from the start.
    - Double progression: every set at the top of the rep range -> one step heavier, back to the bottom of the range.
    - "Too heavy", or a set well below the range -> about 10% lighter next time.
    - Two weeks or more without that exercise -> restart about 10% lighter. */
@@ -9,10 +8,10 @@ const EX_BY_ID = Object.fromEntries(EXERCISES.map((x) => [x.id, x]));
 // `extra`: only in the full version, not in weeks 1-2 or the short version
 // (her answers, 2027-01-01: twice a week, 40 minutes at most, a mix of machines and weights, learn the deadlift)
 const DEFAULT_PLAN = [
-  { ex: 'EX112', sets: 3, extra: true }, { ex: 'EX004', sets: 3 }, { ex: 'EX016', sets: 3 },
+  { ex: 'EX008', sets: 3 }, { ex: 'EX004', sets: 3 }, { ex: 'EX016', sets: 3 },
   { ex: 'EX023', sets: 3 }, { ex: 'EX109', sets: 2 }, { ex: 'EX025', sets: 3 },
 ];
-const V1_PLAN = 'EX004 EX016 EX023 EX109 EX025 EX012'; // the standard workout before 1.2.0
+const OLD_PLANS = ['EX004 EX016 EX023 EX109 EX025 EX012', 'EX112 EX004 EX016 EX023 EX109 EX025']; // standard workouts before 1.3.0
 const NOT_FOR_HER = new Set(['EX064', 'EX053', 'EX054']); // "no thanks": only shown when searched for
 // Setting up and doing it, step by step
 const GUIDE = {
@@ -58,6 +57,11 @@ function lighter(kg, ex) {
   const st = kgStep(ex, kg);
   return Math.max(0, Math.min(kg - st, Math.round((kg * 0.9) / st) * st));
 }
+// "Too easy": at least one step, about 10% for bigger weights
+function heavier(kg, ex) {
+  const st = kgStep(ex, kg);
+  return Math.max(kg + st, Math.round((kg * 1.1) / st) * st);
+}
 function startKg(ex) {
   if (!ex.w) return 0;
   if (START_KG[ex.id] !== undefined) return START_KG[ex.id];
@@ -95,8 +99,6 @@ function inIntro(state, today) {
 // One offer at a time, each made once: { id, from, to }
 function nextStep(state, today) {
   const has = (id) => state.plan.some((p) => p.ex === id), gone = (id) => state.tips.includes(id);
-  const last = historyOf(state, 'EX112').pop();
-  if (!gone('barbell') && has('EX112') && !has('EX008') && last && last.sets.length >= 2 && last.sets.every((s) => s.kg >= 24 && s.reps >= 12)) return { id: 'barbell', from: 'EX112', to: 'EX008' };
   if (!gone('goblet') && state.workouts.length >= 12 && has('EX004') && !has('EX003')) {
     const first = state.workouts.reduce((a, w) => (w.date < a ? w.date : a), today);
     if (daysBetween(first, today) >= 56) return { id: 'goblet', from: 'EX004', to: 'EX003' };
