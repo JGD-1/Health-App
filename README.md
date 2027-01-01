@@ -76,3 +76,17 @@ Long run growth: `runGoal.longRule` 'avg' (+2 km and max +20% over the longest r
 Weekly km max +25% (or +6 km) above your best of the last 2 weeks. Paces nudge ±0.5 VDOT after quality runs (faster + felt fine / slower + tough).
 Lighter week every 4th, 1–2 week taper. Feel: tough → long run holds; pain → rest of week easy and 20% shorter.
 Logged run: `workouts[]` kind `run`, `run: { type, slot, week, km, sec, feel, plannedKm, plannedSec, paceChange }`. Goal: `state.runGoal`.
+
+# Stronger (workouts + walking) — `strong/`
+Separate PWA for Guido's partner, in English: https://jgd-1.github.io/Health-App/strong/ (installs as its own app).
+Plain HTML/CSS/JS: `exercises.js` (copy of the Training database plus 3 machines, EX109–EX111), `anim.js` (copy of the Training figures, female figure + machine
+motions), `rules.js` (plan, progression, week stats; no DOM), `app.js` (screens), `styles.css`, `sw.js`. Nothing is shared with Training, so changes in one don't touch the other.
+When changing files, bump `CACHE` in `strong/sw.js` and `APP_VERSION` in `strong/app.js`.
+
+- Standard workout: leg press, chest press, seated row, hip thrust machine, lat pulldown, 3 sets each, plus 2 sets of leg curl (~35 min). First 14 days and
+  the "Short version": the five main exercises, 2 sets each (~22 min). Exercises can be swapped for one day, or changed, added, removed and reordered for good.
+- Progression: every set (2+) at the top of the rep range → one step heavier, reps back to the bottom. "Too heavy" or 3+ reps under the range → ~10% lighter.
+  14+ days without the exercise → ~10% lighter. First weights are light guesses (`START_KG`).
+- Walking: timer (start time is stored, so it survives locking or closing) or manual entry; time required, steps and distance optional. Distance is worked out from steps
+  (`settings.stepCm`). No Ultrahuman ring connection yet: steps are typed in.
+- Data: localStorage `stronger-app-state` on the phone only; backup and restore in Settings. Marking workout days in Dagtracker is off by default.
