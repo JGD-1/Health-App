@@ -86,7 +86,9 @@ When changing files, bump `CACHE` in `strong/sw.js` and `APP_VERSION` in `strong
 - Standard workout (1.2, from her questionnaire): barbell deadlift, leg press, chest press, seated row, lat pulldown 3 sets, hip thrust machine 2 sets
   (~36 min, max 40). First 14 days and the "Short version": the same exercises, 2 sets each (~27 min). Exercises can be swapped for one day, or changed, added, removed and reordered for good.
 - Progression: every set (2+) at the top of the rep range → one step heavier, reps back to the bottom. "Too heavy" or 3+ reps under the range → ~10% lighter.
-  14+ days without the exercise → ~10% lighter. First weights are light guesses (`START_KG`).
+  14+ days without the exercise → ~10% lighter. First weights are guesses (`START_KG`).
+- After each set the app asks for the reps and "How many more could you have done?" (`left`: 0, 2 or 5). 5 or more → about 20% heavier (`jump`), for the sets
+  that are left and for next time (why `easy`). Without this the first weights stayed too light for months. Rep goals show as a range, never as one number.
 - After 8 weeks and 12 workouts the home screen offers a goblet squat once (`nextStep`). Saving a workout or walk shows a +heart with a chime made in code
   (`heart()`); a sound file picked in Settings stays in that phone's localStorage. Don't put game audio in this public repo. `GUIDE` in rules.js holds the step-by-step set-up texts. `NOT_FOR_HER` exercises only show up when searched for.
 - No walking goal by default (`settings.goalWalk` 0).

@@ -1,6 +1,6 @@
 /* +❤️ (folder strong/): a short machine workout twice a week plus a walking log. Rules are in rules.js, data stays on the phone. */
 'use strict';
-const APP_VERSION = '1.3.0';
+const APP_VERSION = '1.4.0';
 const LS = 'stronger-app-state';
 const TRACKER_INBOX = 'dagtracker-sport-inbox'; // the daily tracker on the same address marks these days as "sport"
 
@@ -11,7 +11,7 @@ const isDay = (k) => /^\d{4}-\d{2}-\d{2}$/.test(k) && dayKey(parseDay(k)) === k;
 // Used for stored data and for backups, so nothing unexpected reaches the screens
 function clean(raw) {
   const f = fresh(), s = raw && typeof raw === 'object' ? raw : {}, arr = (x) => (Array.isArray(x) ? x : []);
-  const items = (xs) => arr(xs).filter((i) => i && EX_BY_ID[i.ex]).map((i) => ({ ex: i.ex, tooHeavy: !!i.tooHeavy, why: String(i.why || '').replace(/\W/g, ''), sets: arr(i.sets).map((x) => ({ kg: num(x.kg, 0, 500, 0), reps: num(x.reps, 0, 999, 0), done: !!x.done })) }));
+  const items = (xs) => arr(xs).filter((i) => i && EX_BY_ID[i.ex]).map((i) => ({ ex: i.ex, tooHeavy: !!i.tooHeavy, why: String(i.why || '').replace(/\W/g, ''), sets: arr(i.sets).map((x) => ({ kg: num(x.kg, 0, 500, 0), reps: num(x.reps, 0, 999, 0), done: !!x.done, ...([0, 2, 5].includes(x.left) ? { left: x.left } : {}), ...(x.typed ? { typed: true } : {}) })) }));
   const g = s.settings || {};
   f.settings = { goalWorkouts: num(g.goalWorkouts, 1, 7, 2), goalWalk: num(g.goalWalk, 0, 2000, 0), stepCm: num(g.stepCm, 40, 110, 72), tracker: !!g.tracker, sound: g.sound !== false };
   const plan = arr(s.plan).filter((p) => p && EX_BY_ID[p.ex]).map((p) => ({ ex: p.ex, sets: num(p.sets, 1, 6, 3), ...(p.extra ? { extra: true } : {}) }));
@@ -19,7 +19,7 @@ function clean(raw) {
   if (!(s.schema >= 3) && OLD_PLANS.includes(f.plan.map((p) => p.ex).join(' '))) f.plan = fresh().plan;
   f.workouts = arr(s.workouts).filter((w) => w && isDay(w.date)).map((w) => ({ id: num(w.id, 0, 1e15, 0), date: w.date, secs: num(w.secs, 0, 86400, 0), items: items(w.items) }));
   f.walks = arr(s.walks).filter((w) => w && isDay(w.date)).map((w) => ({ id: num(w.id, 0, 1e15, 0), date: w.date, min: num(w.min, 1, 1440, 1), km: num(w.km, 0, 200, null), steps: num(w.steps, 0, 200000, null) }));
-  if (s.active && arr(s.active.items).length) f.active = { start: num(s.active.start, 0, 1e15, Date.now()), open: num(s.active.open, 0, 50, 0), restEnd: num(s.active.restEnd, 0, 1e15, 0), items: items(s.active.items) };
+  if (s.active && arr(s.active.items).length) f.active = { start: num(s.active.start, 0, 1e15, Date.now()), open: num(s.active.open, 0, 50, 0), restEnd: num(s.active.restEnd, 0, 1e15, 0), ask: s.active.ask ? { i: num(s.active.ask.i, 0, 50, 0), n: num(s.active.ask.n, 0, 7, 0) } : null, items: items(s.active.items) };
   f.tips = arr(s.tips).filter((x) => x === 'goblet');
   if (!(s.schema >= 2)) { // before 1.2.0: take over her wishes, unless something was already changed by hand
     if (f.settings.goalWalk === 150) f.settings.goalWalk = 0;
@@ -102,7 +102,7 @@ function tipCard(t) {
 function homeView() {
   const t = today(), intro = inIntro(state, t), items = planFor(state, intro), st = weekStats(state, weekOf(t)), run = streak(state, t);
   const shortMin = minutesFor(planFor(state, true)), sets = [...new Set(items.map((i) => i.sets))];
-  const rows = items.map((i) => { const p = prescribe(state, i.ex, t); return `<li><button class="line" data-act="info" data-ex="${i.ex}"><span>${name(i.ex)}</span><span class="num${p.why === 'up' ? ' up' : ''}">${p.why === 'up' ? icon('up') : ''}${kgText(i.ex, p.kg)}</span></button></li>`; }).join('');
+  const rows = items.map((i) => { const p = prescribe(state, i.ex, t); return `<li><button class="line" data-act="info" data-ex="${i.ex}"><span>${name(i.ex)}</span><span class="num${/up|easy/.test(p.why) ? ' up' : ''}">${/up|easy/.test(p.why) ? icon('up') : ''}${kgText(i.ex, p.kg)}</span></button></li>`; }).join('');
   const days = [...'MTWTFSS'].map((l, n) => {
     const k = addDays(weekOf(t), n), g = state.workouts.some((w) => w.date === k), w = state.walks.some((x) => x.date === k);
     return `<div class="day${g ? ' gym' : w ? ' walked' : ''}${k === t ? ' today' : ''}" role="img" aria-label="${day(k, { weekday: 'long' })}: ${g ? 'workout' : ''}${g && w ? ' and ' : ''}${w ? 'walk' : ''}${!g && !w ? 'nothing logged' : ''}">${l}</div>`;
@@ -165,22 +165,31 @@ function bannerFor(it) {
   if (!ex.w) return '';
   const txt = {
     up: [`${icon('up')}Go heavier: ${kg}`, `You did ${repRange(ex).hi} in every set last time.`, 'go'],
+    easy: [`${icon('up')}Go heavier: ${kg}`, 'You had 5 or more left last time.', 'go'],
     down: [`A bit lighter: ${kg}`, 'Last time was too heavy. Build up again from here.'],
     break: [`Welcome back: ${kg}`, 'It has been a while, so this starts a little lighter.'],
-    first: [`First time: try ${kg}`, 'Too light? Tap "Too easy" until the last reps are a challenge.'],
+    first: [`First time: try ${kg}`, 'After each set, say how many more you could have done. The app then finds your weight.'],
   }[it.why];
   return txt ? `<div class="banner ${txt[2] || ''}"><div class="num">${txt[0]}</div><div class="small">${txt[1]}</div></div>` : '';
+}
+// Under the set that was just ticked: the reps, and how many more were possible
+function askPanel(it, ex, r, n) {
+  const s = it.sets[n], from = Math.max(1, r.lo - 2), chips = r.hi - from < 9 ? Array.from({ length: r.hi - from + 1 }, (_, k) => from + k) : [];
+  return `<div class="ask">${chips.length ? `<div class="lab" id="askR">Reps you did</div><div class="chips" role="group" aria-labelledby="askR">${chips.map((k) => `<button data-act="did" data-r="${k}" aria-pressed="${s.reps === k}">${k}</button>`).join('')}</div>` : ''}
+  ${ex.w ? `<div class="lab" id="askL">How many more could you have done?</div><div class="chips" role="group" aria-labelledby="askL">${[[0, '0–1'], [2, '2–4'], [5, '5 or more']].map(([k, t]) => `<button data-act="left" data-l="${k}">${t}</button>`).join('')}</div>` : ''}</div>`;
 }
 function workoutView() {
   const a = state.active, it = a.items[a.open] || a.items[0], i = a.items.indexOf(it), ex = EX_BY_ID[it.ex], r = repRange(ex);
   const all = a.items.flatMap((x) => x.sets), done = all.filter((s) => s.done).length, last = (historyOf(state, it.ex).pop() || { sets: [] }).sets;
   const unit = { reps: 'Reps', s: 'Seconds', m: 'Metres', min: 'Minutes' }[r.unit], cls = ex.w ? 'set' : 'set nokg';
-  const rows = it.sets.map((s, n) => `<div class="${cls}${s.done ? ' done' : ''}"><span class="muted" style="font-weight:700">${n + 1}</span><span class="muted" style="font-size:15px">${last[n] ? (ex.w ? `${fmt(last[n].kg)} × ` : '') + last[n].reps : '–'}</span>${ex.w ? `<input inputmode="decimal" data-set="${n}" data-k="kg" value="${s.kg}" aria-label="Set ${n + 1}, kilos">` : ''}<input inputmode="numeric" data-set="${n}" data-k="reps" value="${s.reps}" aria-label="Set ${n + 1}, ${unit.toLowerCase()}"><button class="tick" data-act="tick" data-n="${n}" aria-pressed="${s.done}" aria-label="Set ${n + 1} done">${icon('tick')}</button></div>`).join('');
+  const goal = r.lo === r.hi ? String(r.lo) : `${r.lo}–${r.hi}`, ask = a.ask && a.ask.i === i && it.sets[a.ask.n] && it.sets[a.ask.n].done && r.unit === 'reps' ? a.ask.n : -1;
+  const rows = it.sets.map((s, n) => `<div class="${cls}${s.done ? ' done' : ''}"><span class="muted" style="font-weight:700">${n + 1}</span><span class="muted" style="font-size:15px">${last[n] ? (ex.w ? `${fmt(last[n].kg)} × ` : '') + last[n].reps : '–'}</span>${ex.w ? `<input inputmode="decimal" data-set="${n}" data-k="kg" value="${s.kg}" aria-label="Set ${n + 1}, kilos">` : ''}<input inputmode="numeric" data-set="${n}" data-k="reps" value="${s.done || s.typed ? s.reps : ''}" placeholder="${goal}" aria-label="Set ${n + 1}, ${unit.toLowerCase()}"><button class="tick" data-act="tick" data-n="${n}" aria-pressed="${s.done}" aria-label="Set ${n + 1} done">${icon('tick')}</button></div>${n === ask ? askPanel(it, ex, r, n) : ''}`).join('');
   const others = a.items.map((o, n) => (n === i ? '' : `<li><button class="line" data-act="open" data-i="${n}"><span${itemDone(o) ? ' class="muted"' : ''}>${name(o.ex)}</span><span class="num${itemDone(o) ? ' up' : ''}">${itemDone(o) ? icon('tick') + 'Done' : `${o.sets.length} × ${kgText(o.ex, o.sets[0].kg)}`}</span></button></li>`)).join('');
   return `<header class="stats"><div><div class="lab">Time</div><div class="num" id="time">0:00</div></div><div><div class="lab">Sets</div><div class="num">${done} of ${all.length}</div></div><div><div class="lab">Exercise</div><div class="num">${i + 1} of ${a.items.length}</div></div><button class="link" data-act="stop">Stop</button></header>
-  <main class="wo"><div class="row" style="align-items:baseline"><h1 style="font-size:30px">${name(it.ex)}</h1><span class="muted" style="font-size:15px;text-align:right">${rangeText(ex)}</span></div>
+  <main class="wo"><div class="row" style="align-items:baseline"><h1 style="font-size:30px">${name(it.ex)}</h1></div>
   ${figure(it.ex)}${GUIDE[it.ex] ? `<details class="how"${last.length ? '' : ' open'}><summary>How to set it up</summary>${steps(it.ex)}</details>` : ''}${bannerFor(it)}
   ${i === 0 && done === 0 && ex.w ? `<p class="small muted">Do one easy set first ${it.ex === 'EX008' ? 'with only the bar' : 'with about half the weight'}. You don’t have to log it.</p>` : ''}
+  <p><strong>Goal: ${rangeText(ex)} per set.</strong>${r.unit === 'reps' && r.hi > r.lo ? ` <span class="muted">${it.ex === 'EX008' ? 'Stop when you have about 2 left, or when your back no longer stays flat.' : 'Stop when you have about 2 left.'}</span>` : ''}</p>
   <div class="${cls} lab"><span>Set</span><span>Last time</span>${ex.w ? '<span style="text-align:center">kg</span>' : ''}<span style="text-align:center">${unit}</span><span></span></div>${rows}
   <div class="acts">${ex.w ? '<button class="plain" data-act="heavy">Too heavy</button>' + (itemDone(it) ? '' : '<button class="plain" data-act="easy">Too easy</button>') : ''}<button class="plain" data-act="swap">In use? Swap</button><button class="plain" data-act="addSet">Add set</button>${it.sets.length > 1 && !it.sets[it.sets.length - 1].done ? '<button class="plain" data-act="dropSet">Remove set</button>' : ''}</div>
   ${done === all.length ? '<button class="btn" data-act="finish">Finish workout</button>' : itemDone(it) ? '<button class="btn" data-act="next">Next exercise</button>' : ''}
@@ -210,7 +219,7 @@ let shownDay = today();
 document.addEventListener('visibilitychange', () => { if (document.visibilityState !== 'visible') return; lockScreen(); tick(); if (today() !== shownDay && !state.active && !logWalk) { shownDay = today(); render(); } });
 
 function finish() {
-  const a = state.active, items = a.items.map((i) => ({ ex: i.ex, tooHeavy: i.tooHeavy, sets: i.sets.filter((s) => s.done) })).filter((i) => i.sets.length);
+  const a = state.active, items = a.items.map((i) => ({ ex: i.ex, tooHeavy: i.tooHeavy, sets: i.sets.filter((s) => s.done).map(({ typed, ...s }) => s) })).filter((i) => i.sets.length);
   const secs = Math.round((Date.now() - a.start) / 1000), date = dayKey(new Date(a.start));
   state.active = null;
   if (!items.length) { save(); closeSheet(); render(true); return toast('Nothing was ticked, so nothing is saved.'); }
@@ -219,7 +228,7 @@ function finish() {
   save(); view = 'home'; render(true);
   const tomorrow = addDays(today(), 1);
   openSheet(`<h2 style="font-size:32px">Workout done</h2><p class="muted">${items.reduce((n, i) => n + i.sets.length, 0)} sets in ${Math.max(1, Math.round(secs / 60))} min. ${weekStats(state, weekOf(date)).workouts} of ${state.settings.goalWorkouts} workouts this week.</p>
-  <h3 style="font-size:19px">Next time</h3><ul class="list">${items.map((i) => { const p = prescribe(state, i.ex, tomorrow); return `<li class="line"><span>${name(i.ex)}</span><span class="num${p.why === 'up' ? ' up' : ''}">${p.why === 'up' ? icon('up') : ''}${EX_BY_ID[i.ex].w ? kgText(i.ex, p.kg) : p.reps + ' ' + (repRange(EX_BY_ID[i.ex]).unit === 's' ? 'sec' : 'reps')}</span></li>`; }).join('')}</ul><button class="btn" data-act="close">Done</button>`);
+  <h3 style="font-size:19px">Next time</h3><ul class="list">${items.map((i) => { const p = prescribe(state, i.ex, tomorrow); return `<li class="line"><span>${name(i.ex)}</span><span class="num${/up|easy/.test(p.why) ? ' up' : ''}">${/up|easy/.test(p.why) ? icon('up') : ''}${EX_BY_ID[i.ex].w ? kgText(i.ex, p.kg) : p.reps + ' ' + (repRange(EX_BY_ID[i.ex]).unit === 's' ? 'sec' : 'reps')}</span></li>`; }).join('')}</ul><button class="btn" data-act="close">Done</button>`);
   heart();
 }
 function markTracker(date) {
@@ -329,7 +338,14 @@ const A = {
   noTip: () => { const n = nextStep(state, today()); if (n) state.tips.push(n.id); save(); render(); toast('You can always swap it under Change exercises.'); },
   open: (d) => { state.active.open = Number(d.i); save(); render(true); },
   next: () => { const a = state.active, n = a.items.length; for (let k = 1; k <= n; k++) { const j = (a.open + k) % n; if (!itemDone(a.items[j])) { a.open = j; break; } } save(); render(true); },
-  tick: (d) => { const a = state.active, it = a.items[a.open], s = it.sets[d.n]; s.done = !s.done; if (s.done) a.restEnd = a.items.every(itemDone) ? 0 : Date.now() + restFor(EX_BY_ID[it.ex]) * 1000; else a.restEnd = 0; save(); render(); },
+  tick: (d) => { const a = state.active, it = a.items[a.open], s = it.sets[d.n]; s.done = !s.done; delete s.left; a.ask = s.done ? { i: a.open, n: Number(d.n) } : null; if (s.done) a.restEnd = a.items.every(itemDone) ? 0 : Date.now() + restFor(EX_BY_ID[it.ex]) * 1000; else a.restEnd = 0; save(); render(); },
+  did: (d) => { const a = state.active, it = a.items[a.ask.i]; it.sets[a.ask.n].reps = Number(d.r); if (!EX_BY_ID[it.ex].w) a.ask = null; save(); render(); },
+  left: (d) => {
+    const a = state.active, it = a.items[a.ask.i], ex = EX_BY_ID[it.ex], s = it.sets[a.ask.n], todo = it.sets.filter((x) => !x.done);
+    s.left = Number(d.l); a.ask = null;
+    if (s.left >= EASY_LEFT) { it.tooHeavy = false; const kg = jump(s.kg, ex); todo.forEach((x) => { x.kg = Math.max(x.kg, kg); }); toast(todo.length ? `Next set: ${fmt(todo[0].kg)} kg` : `Next time: ${fmt(kg)} kg`); }
+    save(); render();
+  },
   more: () => { state.active.restEnd += 15000; save(); tick(); }, skip: () => { state.active.restEnd = 0; save(); tick(); },
   heavy: () => { const it = state.active.items[state.active.open], ex = EX_BY_ID[it.ex], todo = it.sets.filter((s) => !s.done); it.tooHeavy = it.sets.some((s) => s.done); if (!todo.length) { save(); return toast('Next time starts a bit lighter.'); } const kg = lighter(todo[0].kg, ex); todo.forEach((s) => { s.kg = kg; }); save(); render(); toast(`Lowered to ${fmt(kg)} kg`); },
   easy: () => { const it = state.active.items[state.active.open], todo = it.sets.filter((s) => !s.done); if (!todo.length) return; const kg = heavier(todo[0].kg, EX_BY_ID[it.ex]); todo.forEach((s) => { s.kg = kg; }); it.tooHeavy = false; save(); render(); toast(`Raised to ${fmt(kg)} kg`); },
@@ -376,6 +392,7 @@ document.addEventListener('input', (e) => {
     const sets = state.active.items[state.active.open].sets, n = Number(t.dataset.set), k = t.dataset.k, v = num(t.value, 0, k === 'kg' ? 500 : 999, null);
     if (v === null) return;
     sets[n][k] = k === 'kg' ? v : Math.round(v);
+    if (k === 'reps') { sets[n].typed = true; document.querySelectorAll('[data-act=did]').forEach((b) => { if (state.active.ask && state.active.ask.n === n) b.setAttribute('aria-pressed', Number(b.dataset.r) === sets[n].reps); }); }
     // a new weight also counts for the sets that follow
     if (k === 'kg') sets.forEach((s, j) => { if (j > n && !s.done) { s.kg = v; $(`[data-set="${j}"][data-k="kg"]`).value = v; } });
     save();

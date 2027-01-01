@@ -1,6 +1,7 @@
 /* Training rules for +❤️ (strong/): no screens in here, so they can be tested with node.
    - Weeks 1-2: 2 sets of everything. From day 15 after the first workout: the full plan. The barbell deadlift is in from the start.
    - Double progression: every set at the top of the rep range -> one step heavier, back to the bottom of the range.
+   - After each set she says how many more she could have done (`left`: 0, 2 or 5). 5 or more -> about 20% heavier, straight away.
    - "Too heavy", or a set well below the range -> about 10% lighter next time.
    - Two weeks or more without that exercise -> restart about 10% lighter. */
 'use strict';
@@ -26,8 +27,8 @@ const GUIDE = {
   EX012: { set: ['Put the pin in the weight you want.', 'Lie down with your knees just past the edge of the bench.', 'Set the roll just above your heels.'], go: ['Pull your heels towards your bottom.', 'Lower slowly, in about 2 seconds.', 'Keep your hips on the bench.'] },
 };
 const SHORT_SETS = 2, INTRO_DAYS = 14, BREAK_DAYS = 14;
-// Light first guesses in kg. Everything else goes by equipment.
-const START_KG = { EX004: 30, EX016: 10, EX023: 15, EX109: 20, EX025: 15, EX012: 10, EX110: 5, EX111: 10, EX112: 12, EX003: 6, EX024: 5, EX032: 5, EX008: 30, EX010: 20, EX011: 20 };
+// First guesses in kg, on the light side; the question after each set finds the right weight. Everything else goes by equipment.
+const START_KG = { EX004: 50, EX016: 15, EX023: 20, EX109: 30, EX025: 20, EX012: 10, EX110: 5, EX111: 10, EX112: 12, EX003: 6, EX024: 5, EX032: 5, EX008: 30, EX010: 20, EX011: 20 };
 
 const pad2 = (n) => String(n).padStart(2, '0');
 const dayKey = (d) => `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
@@ -62,6 +63,12 @@ function heavier(kg, ex) {
   const st = kgStep(ex, kg);
   return Math.max(kg + st, Math.round((kg * 1.1) / st) * st);
 }
+// 5 or more reps left: about 20%, at least one step
+const EASY_LEFT = 5;
+function jump(kg, ex) {
+  const st = kgStep(ex, kg);
+  return Math.max(kg + st, Math.round((kg * 1.2) / st) * st);
+}
 function startKg(ex) {
   if (!ex.w) return 0;
   if (START_KG[ex.id] !== undefined) return START_KG[ex.id];
@@ -76,17 +83,20 @@ function historyOf(state, exId) {
     .map((w) => { const it = w.items.find((i) => i.ex === exId); return it && { date: w.date, tooHeavy: !!it.tooHeavy, sets: it.sets.filter((s) => s.done) }; })
     .filter((h) => h && h.sets.length);
 }
-// What to do today: { kg, reps, why: 'first'|'up'|'down'|'break'|'same', last }
+// What to do today: { kg, reps, why: 'first'|'up'|'easy'|'down'|'break'|'same', last }
 function prescribe(state, exId, today) {
   const ex = EX_BY_ID[exId], r = repRange(ex), hist = historyOf(state, exId), last = hist[hist.length - 1];
   if (!last) return { kg: startKg(ex), reps: r.lo, why: 'first', last: null };
   const kg = Math.max(...last.sets.map((s) => s.kg));
-  const min = Math.min(...last.sets.map((s) => s.reps));
+  // only the sets at the heaviest weight count: lighter ones before a raise say nothing about it
+  const top = last.sets.filter((s) => s.kg >= kg), end = last.sets[last.sets.length - 1];
+  const min = Math.min(...top.map((s) => s.reps));
   if (ex.w && daysBetween(last.date, today) >= BREAK_DAYS) return { kg: lighter(kg, ex), reps: r.lo, why: 'break', last };
   if (ex.w && (last.tooHeavy || min < r.lo - 2)) {
     const low = Math.min(...last.sets.map((s) => s.kg)); // the remaining sets were already lowered in the workout
     return { kg: last.tooHeavy && low < kg ? low : lighter(kg, ex), reps: r.lo, why: 'down', last };
   }
+  if (ex.w && end.kg >= kg && end.left >= EASY_LEFT) return { kg: jump(kg, ex), reps: r.lo, why: 'easy', last };
   // one lucky set is not enough to go up
   if (ex.w && last.sets.length >= 2 && last.sets.every((s) => s.reps >= r.hi && s.kg >= kg)) return { kg: kg + kgStep(ex, kg), reps: r.lo, why: 'up', last };
   return { kg: ex.w ? kg : 0, reps: Math.min(r.hi, Math.max(r.lo, min + 1)), why: 'same', last };
@@ -129,4 +139,4 @@ function streak(state, today) {
   return n;
 }
 const kmFromSteps = (steps, stepCm) => Math.round(steps * stepCm / 10000) / 10;
-if (typeof module !== 'undefined') module.exports = { EXERCISES, EX_BY_ID, DEFAULT_PLAN, prescribe, planFor, minutesFor, repRange, rangeText, inIntro, streak, weekStats, weekOf, kmFromSteps, lighter, addDays, startKg };
+if (typeof module !== 'undefined') module.exports = { EXERCISES, EX_BY_ID, DEFAULT_PLAN, prescribe, planFor, minutesFor, repRange, rangeText, inIntro, streak, weekStats, weekOf, kmFromSteps, lighter, jump, addDays, startKg };
