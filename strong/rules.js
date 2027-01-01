@@ -76,6 +76,12 @@ function inIntro(state, today) {
   const first = state.workouts.reduce((a, w) => (w.date < a ? w.date : a), state.workouts[0].date);
   return daysBetween(first, today) < INTRO_DAYS;
 }
+// After about 8 weeks: offer a dumbbell exercise once, as a next step away from the machines
+function dumbbellTip(state, today) {
+  if (state.tipDone || state.workouts.length < 12) return false;
+  const first = state.workouts.reduce((a, w) => (w.date < a ? w.date : a), today), has = (id) => state.plan.some((p) => p.ex === id);
+  return daysBetween(first, today) >= 56 && has('EX004') && !has('EX003');
+}
 function planFor(state, short) {
   const items = state.plan.filter((p) => !(short && p.extra)).map((p) => ({ ex: p.ex, sets: short ? Math.min(SHORT_SETS, p.sets) : p.sets }));
   return items.length ? items : state.plan.map((p) => ({ ex: p.ex, sets: Math.min(SHORT_SETS, p.sets) }));

@@ -1,11 +1,11 @@
 /* Stronger: a short machine workout twice a week plus a walking log. Rules are in rules.js, data stays on the phone. */
 'use strict';
-const APP_VERSION = '1.0.0';
+const APP_VERSION = '1.1.0';
 const LS = 'stronger-app-state';
 const TRACKER_INBOX = 'dagtracker-sport-inbox'; // the daily tracker on the same address marks these days as "sport"
 
 /* ---------- state ---------- */
-const fresh = () => ({ schema: 1, plan: DEFAULT_PLAN.map((p) => ({ ...p })), settings: { goalWorkouts: 2, goalWalk: 150, stepCm: 72, tracker: false }, workouts: [], walks: [], active: null, walkStart: null });
+const fresh = () => ({ schema: 1, plan: DEFAULT_PLAN.map((p) => ({ ...p })), settings: { goalWorkouts: 2, goalWalk: 150, stepCm: 72, tracker: false }, workouts: [], walks: [], active: null, walkStart: null, tipDone: false });
 const num = (v, lo, hi, def) => { const n = Number(String(v).replace(',', '.')); return v === '' || v === null || v === undefined || !Number.isFinite(n) ? def : Math.min(hi, Math.max(lo, n)); };
 const isDay = (k) => /^\d{4}-\d{2}-\d{2}$/.test(k) && dayKey(parseDay(k)) === k;
 // Used for stored data and for backups, so nothing unexpected reaches the screens
@@ -19,6 +19,7 @@ function clean(raw) {
   f.workouts = arr(s.workouts).filter((w) => w && isDay(w.date)).map((w) => ({ id: num(w.id, 0, 1e15, 0), date: w.date, secs: num(w.secs, 0, 86400, 0), items: items(w.items) }));
   f.walks = arr(s.walks).filter((w) => w && isDay(w.date)).map((w) => ({ id: num(w.id, 0, 1e15, 0), date: w.date, min: num(w.min, 1, 1440, 1), km: num(w.km, 0, 200, null), steps: num(w.steps, 0, 200000, null) }));
   if (s.active && arr(s.active.items).length) f.active = { start: num(s.active.start, 0, 1e15, Date.now()), open: num(s.active.open, 0, 50, 0), restEnd: num(s.active.restEnd, 0, 1e15, 0), items: items(s.active.items) };
+  f.tipDone = !!s.tipDone;
   f.walkStart = num(s.walkStart, 1, 1e15, null);
   return f;
 }
@@ -79,6 +80,7 @@ function homeView() {
   <ul class="list">${rows}</ul>
   <button class="btn" style="margin-top:12px" data-act="start">${doneToday ? 'Start another workout' : 'Start workout'}</button>
   <div class="row" style="margin-top:4px">${intro ? '<span></span>' : `<button class="link" data-act="start" data-short="1">Short version, ${shortMin} min</button>`}<button class="link" data-act="edit">Change exercises</button></div></section>
+  ${dumbbellTip(state, t) ? `<section class="card"><h2>Ready for a dumbbell?</h2><p class="muted" style="margin:4px 0 12px">You have been training for eight weeks. You could try a goblet squat in place of the leg press, just for one workout.</p><div class="btns"><button class="btn line2" data-act="tryTip">Start with it</button><button class="btn line2" data-act="noTip">No thanks</button></div></section>` : ''}
   <section><div class="row"><h2>This week</h2><span class="muted small">${run ? `${run} ${run === 1 ? 'week' : 'weeks'} in a row` : ''}</span></div><div class="days">${days}</div>
   <div class="two"><div><div class="lab">Workouts</div><div class="num">${st.workouts}<span class="unit"> of ${state.settings.goalWorkouts}</span></div></div><div><div class="lab">Walking</div><div class="num">${fmt(st.min)}<span class="unit"> of ${fmt(state.settings.goalWalk)} min</span></div></div></div></section></main>${nav('home')}`;
 }
@@ -277,6 +279,8 @@ const A = {
     save(); closeSheet(); render(where === 'active');
   },
   start: (d) => { const items = planFor(state, d.short || inIntro(state, today())); state.active = { start: Date.now(), open: 0, restEnd: 0, items: items.map((i) => makeItem(i.ex, i.sets)) }; save(); render(true); if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {}); },
+  tryTip: () => { state.tipDone = true; A.start({}); state.active.items = state.active.items.map((i) => (i.ex === 'EX004' ? makeItem('EX003', i.sets.length) : i)); save(); render(true); },
+  noTip: () => { state.tipDone = true; save(); render(); toast('You can always swap it yourself under Change exercises.'); },
   open: (d) => { state.active.open = Number(d.i); save(); render(true); },
   next: () => { const a = state.active, n = a.items.length; for (let k = 1; k <= n; k++) { const j = (a.open + k) % n; if (!itemDone(a.items[j])) { a.open = j; break; } } save(); render(true); },
   tick: (d) => { const a = state.active, it = a.items[a.open], s = it.sets[d.n]; s.done = !s.done; if (s.done) a.restEnd = a.items.every(itemDone) ? 0 : Date.now() + restFor(EX_BY_ID[it.ex]) * 1000; else a.restEnd = 0; save(); render(); },

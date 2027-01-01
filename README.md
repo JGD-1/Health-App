@@ -87,6 +87,7 @@ When changing files, bump `CACHE` in `strong/sw.js` and `APP_VERSION` in `strong
   the "Short version": the five main exercises, 2 sets each (~22 min). Exercises can be swapped for one day, or changed, added, removed and reordered for good.
 - Progression: every set (2+) at the top of the rep range → one step heavier, reps back to the bottom. "Too heavy" or 3+ reps under the range → ~10% lighter.
   14+ days without the exercise → ~10% lighter. First weights are light guesses (`START_KG`).
+- After 8 weeks and 12 workouts the home screen offers once to try a goblet squat instead of the leg press for one workout (`dumbbellTip`).
 - Walking: timer (start time is stored, so it survives locking or closing) or manual entry; time required, steps and distance optional. Distance is worked out from steps
   (`settings.stepCm`). No Ultrahuman ring connection yet: steps are typed in.
 - Data: localStorage `stronger-app-state` on the phone only; backup and restore in Settings. Marking workout days in Dagtracker is off by default.
