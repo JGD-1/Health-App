@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#f3f2f4">
+<title>Your wishes for the app</title>
+<link rel="icon" href="../strong/icons/icon-192.png" type="image/png">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&display=swap">
+<style>
+:root { --ink: #17141a; --muted: #67616c; --line: #dedae1; --edge: #8d8692; --accent: #7a2e4d; color-scheme: light; }
+* { box-sizing: border-box; }
+body { margin: 0; background: #f3f2f4; color: var(--ink); font: 400 16px/1.4 Archivo, system-ui, sans-serif; }
+main { max-width: 480px; margin: 0 auto; padding: 28px 20px calc(40px + env(safe-area-inset-bottom)); }
+h1, h2 { font-stretch: 72%; font-weight: 800; line-height: 1.1; margin: 0; } h1 { font-size: 38px; } h2 { font-size: 27px; padding-top: 16px; margin-top: 40px; border-top: 3px solid var(--ink); }
+p { margin: 10px 0 0; } .muted { color: var(--muted); font-size: 15px; } a { color: var(--accent); font-weight: 700; }
+fieldset { border: 0; margin: 26px 0 0; padding: 0; min-width: 0; } legend, .q { font-weight: 700; font-size: 17px; padding: 0; } .hint { color: var(--muted); font-size: 14px; margin: 2px 0 0; }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.chip { position: relative; } .chip input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; margin: 0; cursor: pointer; }
+.chip span { display: flex; align-items: center; gap: 8px; min-height: 46px; padding: 8px 14px; border-radius: 8px; background: #fff; box-shadow: inset 0 0 0 1px var(--edge); font-size: 15px; }
+.chip i { width: 18px; height: 18px; border-radius: 50%; }
+.chip input:checked + span { background: var(--accent); color: #fff; box-shadow: none; } .chip input:checked + span i { box-shadow: 0 0 0 2px #fff; } .chip input:focus-visible + span { outline: 3px solid var(--ink); outline-offset: 2px; }
+textarea, input[type=text] { width: 100%; margin-top: 10px; padding: 12px 14px; border: 0; border-radius: 8px; background: #fff; box-shadow: inset 0 0 0 1px var(--edge); font: inherit; color: inherit; } textarea { min-height: 84px; resize: vertical; }
+.ex { border-top: 1px solid var(--line); padding: 12px 0 14px; margin-top: 0; } .ex:first-of-type { margin-top: 10px; } .ex legend { font-weight: 600; font-size: 16px; float: left; width: 100%; } .ex .chips { clear: both; padding-top: 8px; margin: 0; gap: 6px; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); } .ex .chip span { padding: 6px 4px; justify-content: center; text-align: center; font-size: 14px; line-height: 1.15; height: 100%; }
+.kg { display: grid; grid-template-columns: minmax(0, 1fr) 110px; gap: 12px; align-items: center; border-top: 1px solid var(--line); padding: 8px 0; } .kg input { margin: 0; text-align: right; }
+.btn { width: 100%; min-height: 54px; border: 0; border-radius: 8px; background: var(--accent); color: #fff; font: inherit; font-size: 17px; font-weight: 700; margin-top: 12px; cursor: pointer; } .btn.b2 { background: #fff; color: var(--ink); box-shadow: inset 0 0 0 2px var(--ink); } .btn.b3 { background: none; color: var(--accent); text-decoration: underline; }
+ul.about { margin: 10px 0 0; padding-left: 20px; } ul.about li { margin-top: 6px; }
+.pics { display: flex; gap: 12px; overflow-x: auto; margin: 16px -20px 8px; padding: 0 20px 6px; } .pics img { width: 210px; height: auto; flex-shrink: 0; border-radius: 12px; border: 1px solid var(--line); }
+#out { min-height: 220px; font-size: 14px; } [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Your wishes for the app</h1>
+  <p>Your partner had an app made for you, for short workouts at the gym and for your walks. This is only a first version, and you decide what it becomes. You can change everything: the exercises, the look, the name.</p>
+  <p>It takes about 5 minutes, mostly tapping. Skip anything you like.</p>
+  <p class="muted">Your answers stay on this phone until you send them yourself. Your partner will read them, and Claude, the AI that builds the app, will use them.</p>
+  <h2>The app so far</h2>
+  <ul class="about"><li><b>Workout:</b> one full-body workout on machines, twice a week. 22 minutes in the first two weeks, then about 35. It remembers your weights and says when you can go heavier.</li><li><b>Walking:</b> a timer, or fill in your time, distance and steps afterwards.</li><li><b>Progress:</b> compares you with your own start, never with anyone else.</li></ul>
+  <div class="pics" tabindex="0" role="region" aria-label="Pictures of the app, scroll sideways"><img src="home.webp" width="390" height="844" alt="Home screen with today’s workout and this week"><img src="workout.webp" width="390" height="844" alt="Workout screen with a picture of the leg press, the weight and the sets"><img src="walking.webp" width="390" height="844" alt="Walking screen with minutes this week and a list of walks"><img src="progress.webp" width="390" height="844" alt="Progress screen with weights then and now, and walking per week"></div>
+  <p class="hint">Swipe to see more. The numbers are examples. You can also <a href="../strong/" target="_blank" rel="noopener">try the app yourself</a>.</p>
+  <form id="f" autocomplete="off"></form>
+  <h2>Done</h2>
+  <p>Press the button, check your answers and send them to your partner.</p>
+  <button class="btn" id="make" type="button">Show my answers</button>
+  <div id="result" hidden>
+    <textarea id="out" aria-label="Your answers. You can still change them."></textarea>
+    <button class="btn" id="share" type="button" hidden>Send</button>
+    <button class="btn b2" id="copy" type="button">Copy answers</button>
+    <p id="msg" role="status" class="muted"></p>
+  </div>
+  <button class="btn b3" id="clear" type="button">Clear everything</button>
+</main>
+<script>
+'use strict';
+const EXS = ['Leg press', 'Chest press machine', 'Seated row', 'Hip thrust machine', 'Lat pulldown', 'Leg curl'];
+// t: many | one | text | line | rate | kg
+const FORM = [
+  ['First impression', [
+    { id: 'first', t: 'text', q: 'What do you like, and what would you change?' },
+  ]],
+  ['Your goals', [
+    { id: 'goals', t: 'many', max: 3, q: 'What matters most to you?', h: 'Choose up to 3.', o: ['Getting stronger', 'Looking more toned', 'Losing weight', 'More energy', 'Feeling confident in the gym', 'A habit that sticks', 'Less stress, better sleep'] },
+    { id: 'proud', t: 'text', q: 'It is three months from now. What would make you proud?' },
+  ]],
+  ['In the gym', [
+    { id: 'kind', t: 'many', q: 'How would you most like to train?', o: ['On machines', 'With dumbbells or barbells', 'A mix of both', 'At home, no equipment', 'Group classes', 'No idea yet'] },
+    { id: 'often', t: 'one', q: 'How many workouts a week feels doable?', o: ['1', '2', '3', 'It varies'] },
+    { id: 'rate', t: 'rate', q: 'How do you feel about these exercises?', h: 'These are in the workout now. Any of them can go.', o: ['Like it', 'It’s fine', 'Rather not', 'Don’t know it'] },
+    { id: 'learn', t: 'many', q: 'What would you like to add or learn?', o: ['Dumbbells', 'Barbell', 'Kettlebell', 'More for glutes', 'More for abs', 'More for arms', 'Stretching', 'Nothing for now'] },
+    { id: 'learn2', t: 'line', q: 'Another exercise you like or want to try' },
+    { id: 'kg', t: 'kg', q: 'Which weights do you use now?', h: 'A rough guess is fine. Leave it empty if you don’t know.' },
+    { id: 'uncomfortable', t: 'line', q: 'Is there a movement that feels uncomfortable?' },
+    { id: 'days', t: 'many', q: 'Which days suit you?', o: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun', 'It varies'] },
+    { id: 'time', t: 'many', q: 'What time of day?', o: ['Morning', 'Around lunch', 'Afternoon', 'Evening', 'It varies'] },
+    { id: 'length', t: 'one', q: 'How long should a workout take at most?', o: ['20 minutes', '30 minutes', '40 minutes', 'Longer is fine'] },
+    { id: 'annoy', t: 'many', q: 'What makes going to the gym harder?', o: ['Busy machines', 'Not knowing how a machine works', 'Feeling watched', 'Getting bored', 'Finding the time', 'Being tired', 'Nothing really'] },
+  ]],
+  ['Walking', [
+    { id: 'walks', t: 'many', q: 'When do you usually walk?', o: ['To work or the shops', 'Lunch break', 'Evening', 'Long weekend walks', 'On a treadmill', 'Not much yet'] },
+    { id: 'walkgoal', t: 'one', q: 'What weekly goal feels right?', h: 'The health guideline is 150 active minutes a week.', o: ['60 min', '90 min', '120 min', '150 min', 'More than 150 min', 'No goal'] },
+    { id: 'ring', t: 'one', q: 'May the app use data from your Ultrahuman ring, if that turns out to be possible?', h: 'The data would then pass through a small private online service.', o: ['Yes, only steps', 'Yes, sleep and recovery too', 'No', 'Tell me more first'] },
+  ]],
+  ['How the app treats you', [
+    { id: 'heavier', t: 'one', q: 'When you can go heavier, the app should', o: ['Tell me clearly', 'Suggest it, I decide', 'Leave it to me'] },
+    { id: 'tone', t: 'one', q: 'What kind of encouragement do you like?', o: ['Just the facts', 'Warm and encouraging', 'As little as possible'] },
+    { id: 'remind', t: 'many', q: 'Would you like reminders?', o: ['On workout days', 'To go for a walk', 'Only if I skip a week', 'No reminders'] },
+    { id: 'see', t: 'many', q: 'What would you like to see about your progress?', o: ['Weights I lift', 'Walking minutes', 'Steps', 'Weeks in a row', 'Body weight', 'Body measurements', 'As little as possible'] },
+  ]],
+  ['Look and privacy', [
+    { id: 'colour', t: 'one', q: 'Which colour do you like for the app?', o: ['Plum', 'Forest green', 'Blue', 'Terracotta', 'Black and white'], c: ['#7a2e4d', '#1f6b52', '#2a5a9c', '#b4532f', '#17141a'] },
+    { id: 'name', t: 'line', q: 'What should the app be called?', h: 'It is called Stronger for now.' },
+    { id: 'shareWith', t: 'one', q: 'What may your partner see of your training?', h: 'Right now everything stays on your phone.', o: ['Nothing, it’s mine', 'Only that I trained or walked', 'Everything'] },
+    { id: 'else', t: 'text', q: 'Anything else you want, or really don’t want, in the app?' },
+  ]],
+];
+const KEY = 'stronger-wishes-draft';
+const $ = (id) => document.getElementById(id), form = $('f');
+const chips = (name, type, opts, colors) => `<div class="chips">${opts.map((o, i) => `<label class="chip"><input type="${type}" name="${name}" value="${o}"><span>${colors ? `<i style="background:${colors[i]}"></i>` : ''}${o}</span></label>`).join('')}</div>`;
+form.innerHTML = FORM.map(([title, qs]) => `<section><h2>${title}</h2>${qs.map((x) => {
+  const hint = x.h ? `<p class="hint">${x.h}</p>` : '';
+  if (x.t === 'many' || x.t === 'one') return `<fieldset><legend>${x.q}</legend>${hint}${chips(x.id, x.t === 'many' ? 'checkbox' : 'radio', x.o, x.c)}</fieldset>`;
+  if (x.t === 'rate') return `<div style="margin-top:26px"><div class="q">${x.q}</div>${hint}${EXS.map((e, i) => `<fieldset class="ex"><legend>${e}</legend>${chips('rate' + i, 'radio', x.o)}</fieldset>`).join('')}</div>`;
+  if (x.t === 'kg') return `<div style="margin-top:26px"><div class="q">${x.q}</div>${hint}<div style="margin-top:10px">${EXS.map((e, i) => `<label class="kg"><span>${e}</span><input type="text" inputmode="decimal" name="kg${i}" placeholder="kg"></label>`).join('')}</div></div>`;
+  return `<div style="margin-top:26px"><label class="q" for="i_${x.id}">${x.q}</label>${hint}${x.t === 'text' ? `<textarea id="i_${x.id}" name="${x.id}"></textarea>` : `<input type="text" id="i_${x.id}" name="${x.id}">`}</div>`;
+}).join('')}</section>`).join('');
+
+const val = (n) => new FormData(form).getAll(n).map((v) => v.trim()).filter(Boolean);
+function text() {
+  const out = ['My wishes for the app'];
+  for (const [title, qs] of FORM) {
+    const lines = [];
+    for (const x of qs) {
+      if (x.t === 'rate' || x.t === 'kg') {
+        const r = EXS.map((e, i) => [e, val(x.t + i)[0]]).filter((y) => y[1]);
+        if (r.length) lines.push(`${x.q}\n${r.map(([e, v]) => `- ${e}: ${v}${x.t === 'kg' && !/kg/i.test(v) ? ' kg' : ''}`).join('\n')}`);
+      } else { const v = val(x.id); if (v.length) lines.push(`${x.q}\n${v.join(', ')}`); }
+    }
+    if (lines.length) out.push(`${title.toUpperCase()}\n\n${lines.join('\n\n')}`);
+  }
+  return out.length > 1 ? out.join('\n\n') : '';
+}
+// The draft is kept on this phone only, so nothing is lost when the page closes
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify([...new FormData(form)].filter((e) => e[1]))); } catch (e) { /* storage off */ } };
+try { for (const [n, v] of JSON.parse(localStorage.getItem(KEY) || '[]')) for (const el of form.elements) if (el.name === n) { if (/radio|checkbox/.test(el.type)) { if (el.value === v) el.checked = true; } else el.value = v; } } catch (e) { /* no draft */ }
+form.addEventListener('submit', (e) => e.preventDefault());
+form.addEventListener('input', (e) => {
+  const q = FORM.flatMap((s) => s[1]).find((x) => x.id === e.target.name);
+  if (q && q.max && val(q.id).length > q.max) { e.target.checked = false; e.target.closest('fieldset').querySelector('.hint').textContent = `You already have ${q.max}. Tap one to take it away.`; }
+  save(); $('result').hidden = true;
+});
+// Tapping a chosen single answer again clears it
+let was = null;
+form.addEventListener('pointerdown', (e) => { const i = e.target.closest('.chip') && e.target.closest('.chip').querySelector('input[type=radio]'); was = i && i.checked ? i : null; });
+form.addEventListener('click', (e) => { if (was && e.target === was) { was.checked = false; was = null; save(); $('result').hidden = true; } });
+$('make').onclick = () => { const t = text(); $('result').hidden = false; $('out').value = t; $('out').hidden = $('copy').hidden = !t; $('share').hidden = !t || !navigator.share; $('msg').textContent = t ? '' : 'You have not answered anything yet.'; if (t) $('out').scrollIntoView({ block: 'center' }); };
+$('share').onclick = () => navigator.share({ text: $('out').value }).then(() => { $('msg').textContent = 'Thank you!'; }).catch((e) => { if (e.name !== 'AbortError') $('msg').textContent = 'Sending did not work. Use Copy answers.'; });
+$('copy').onclick = async () => { try { await navigator.clipboard.writeText($('out').value); $('msg').textContent = 'Copied. Paste it in a message to your partner.'; } catch (e) { $('out').focus(); $('out').select(); $('msg').textContent = 'Hold the selected text and choose Copy.'; } };
+$('clear').onclick = (e) => { const b = e.currentTarget; if (b.dataset.sure) { form.reset(); localStorage.removeItem(KEY); $('result').hidden = true; delete b.dataset.sure; b.textContent = 'Cleared'; window.scrollTo(0, 0); } else { b.dataset.sure = 1; b.textContent = 'Tap again to clear all answers'; } };
+</script>
+</body>
+</html>

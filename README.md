@@ -91,3 +91,6 @@ When changing files, bump `CACHE` in `strong/sw.js` and `APP_VERSION` in `strong
 - Walking: timer (start time is stored, so it survives locking or closing) or manual entry; time required, steps and distance optional. Distance is worked out from steps
   (`settings.stepCm`). No Ultrahuman ring connection yet: steps are typed in.
 - Data: localStorage `stronger-app-state` on the phone only; backup and restore in Settings. Marking workout days in Dagtracker is off by default.
+
+## Wishes questionnaire — `wishes/`
+One page for the Stronger user: https://jgd-1.github.io/Health-App/wishes/ . Questions are in `FORM` in `wishes/index.html`. Answers stay in that phone's localStorage (`stronger-wishes-draft`) and are copied or shared as text; nothing is sent to a server.
