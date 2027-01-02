@@ -1,5 +1,5 @@
 /* Offline cache for +❤️ (strong/). Bump CACHE when files change so phones pick up the new version. */
-const CACHE = 'stronger-v1.4.0';
+const CACHE = 'stronger-v1.4.1';
 const FILES = ['./', 'index.html', 'styles.css', 'exercises.js', 'anim.js', 'rules.js', 'app.js', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/icon-maskable-512.png'];
 
 self.addEventListener('install', (e) => {

@@ -82,6 +82,8 @@ Separate PWA for Guido's partner, in English: https://jgd-1.github.io/Health-App
 Plain HTML/CSS/JS: `exercises.js` (copy of the Training database plus EX109–EX112, deadlift at 6–8 reps), `anim.js` (copy of the Training figures, female figure + machine
 motions), `rules.js` (plan, progression, week stats; no DOM), `app.js` (screens), `styles.css`, `sw.js`. Nothing is shared with Training, so changes in one don't touch the other.
 When changing files, bump `CACHE` in `strong/sw.js` and `APP_VERSION` in `strong/app.js`.
+Manifest `id`: browsers resolve it against the site's origin, not the folder, so `"./"` gives every app here the same identity and Android then treats them as one app.
+Always write the full path (`/Health-App/strong/`). Dagtracker uses `/Health-App/`, the identity it had before December 2026; Training still has the bare origin.
 
 - Standard workout (1.2, from her questionnaire): barbell deadlift, leg press, chest press, seated row, lat pulldown 3 sets, hip thrust machine 2 sets
   (~36 min, max 40). First 14 days and the "Short version": the same exercises, 2 sets each (~27 min). Exercises can be swapped for one day, or changed, added, removed and reordered for good.
